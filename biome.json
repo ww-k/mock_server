@@ -1,0 +1,53 @@
+{
+	"$schema": "./src-client/node_modules/@biomejs/biome/configuration_schema.json",
+	"assist": {
+		"actions": {
+			"source": {
+				"organizeImports": {
+					"level": "on",
+					"options": {
+						"groups": [
+							{
+								"type": false,
+								"source": ":PACKAGE:"
+							},
+							":BLANK_LINE:",
+							{
+								"type": false,
+								"source": "@/**"
+							},
+							":BLANK_LINE:",
+							{
+								"type": false,
+								"source": ["./*.css", "./*.less"]
+							},
+							":BLANK_LINE:",
+							{
+								"type": false,
+								"source": ":PATH:"
+							},
+							":BLANK_LINE:",
+							{
+								"type": true
+							}
+						]
+					}
+				}
+			}
+		}
+	},
+	"formatter": {
+		"indentStyle": "tab",
+		"indentWidth": 2
+	},
+	"vcs": {
+		"enabled": true,
+		"clientKind": "git",
+		"useIgnoreFile": true
+	},
+	"css": {
+		"parser": {
+			"cssModules": true
+		}
+	}
+}

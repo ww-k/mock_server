@@ -1,17 +1,24 @@
 {
-  "name": "mock_server",
-  "version": "0.1.0",
-  "description": "A configurable mock server with upstream proxy support.",
-  "license": "MIT",
-  "author": "",
-  "type": "commonjs",
-  "packageManager": "pnpm@12.26.0",
-  "engines": {
-    "node": ">=24"
-  },
-  "scripts": {
-    "build": "node scripts/build.mjs",
-    "dev": "node scripts/dev.mjs",
-    "release": "node scripts/release.mjs"
-  }
+	"name": "mock_server",
+	"version": "0.1.0",
+	"description": "A configurable mock server with upstream proxy support.",
+	"license": "MIT",
+	"author": "",
+	"type": "commonjs",
+	"packageManager": "pnpm@12.26.0",
+	"engines": {
+		"node": ">=24"
+	},
+	"scripts": {
+		"build": "node scripts/build.mjs",
+		"dev": "node scripts/dev.mjs",
+		"release": "node scripts/release.mjs",
+		"check": "tsc --noEmit && biome check",
+		"check:changed": "node scripts/check-changed.mjs",
+		"format:changed": "node scripts/format-changed.mjs"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "^2.6.10",
+		"typescript": "^7.0.2"
+	}
 }
