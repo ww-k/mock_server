@@ -43,17 +43,17 @@ BILLING:
 
 ### MockRoute
 
-| 字段            | 类型    | 说明                             |
-| --------------- | ------- | -------------------------------- |
-| id              | string  | 唯一标识                         |
-| serviceId       | string  | 所属代理服务                     |
-| name            | string  | 接口名称                         |
-| method          | enum    | GET、POST、PUT、PATCH、DELETE 等 |
-| path            | string  | 以 `/` 开头的接口路径            |
-| enabled         | boolean | 是否参与 Mock 匹配               |
-| responseStatus  | number  | HTTP 响应状态码，如 200、404     |
-| responseHeaders | object  | HTTP 响应头键值对                |
-| responseBody    | string  | HTTP 响应体，可为 JSON 或纯文本  |
+| 字段            | 类型    | 说明                                |
+| --------------- | ------- | ----------------------------------- |
+| id              | string  | 唯一标识                            |
+| serviceId       | string  | 所属代理服务                        |
+| name            | string  | 接口名称                            |
+| method          | enum    | GET、POST、PUT、PATCH、DELETE 等    |
+| path            | string  | 以 `/` 开头的接口路径，可带查询参数 |
+| enabled         | boolean | 是否参与 Mock 匹配                  |
+| responseStatus  | number  | HTTP 响应状态码，如 200、404        |
+| responseHeaders | object  | HTTP 响应头键值对                   |
+| responseBody    | string  | HTTP 响应体，可为 JSON 或纯文本     |
 
 ## 5. 非功能要求
 
