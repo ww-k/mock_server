@@ -1,0 +1,25 @@
+# vscode
+.vscode/*
+
+# build output
+/build/
+/dist/
+
+# npm
+npm-debug.log*
+.env
+
+# Dependency directories
+node_modules
+
+# pnpm
+.pnpm-debug.log
+
+# Optional npm cache directory
+.npm
+
+### OSX template
+.DS_Store
+
+# Thumbnails
+._*

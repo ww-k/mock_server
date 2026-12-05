@@ -7,7 +7,6 @@ const projectRoot = resolve(fileURLToPath(import.meta.url), "../..");
 const releaseFiles = [
   "package.json",
   "src-webui/package.json",
-  //src-server的版本号文件
 ];
 const releaseFileSet = new Set(releaseFiles);
 
@@ -37,7 +36,6 @@ await updateJson("package.json", (manifest) => {
 await updateJson("src-webui/package.json", (manifest) => {
   manifest.version = version;
 });
-//await updateCargo("src-server/Cargo.toml");
 
 const addResult = runGit(["add", "--", ...releaseFiles]);
 if (addResult.status !== 0) {
@@ -58,24 +56,8 @@ async function updateJson(relativePath, update) {
   const manifest = JSON.parse(original);
   update(manifest);
   const newline = original.includes("\r\n") ? "\r\n" : "\n";
-  const indent = original.match(/^[ \t]+(?="version")/m)?.[0].length ?? 4;
+  const indent = original.match(/^( +)"version"/m)?.[1].length ?? 2;
   const updated = `${JSON.stringify(manifest, null, indent)}${newline}`;
-  await writeFile(filePath, updated);
-}
-
-async function updateCargo(relativePath) {
-  const filePath = resolve(projectRoot, relativePath);
-  const original = await readFile(filePath, "utf8");
-  const versionLine = original.match(/^\s*version\s*=\s*"[^"]+"\s*$/m);
-  if (!versionLine) {
-    throw new Error(`Could not find a package version in ${relativePath}.`);
-  }
-
-  const updated = original.replace(
-    /(^\s*version\s*=\s*")[^"]+("\s*$)/m,
-    `$1${version}$2`,
-  );
-
   await writeFile(filePath, updated);
 }
 
