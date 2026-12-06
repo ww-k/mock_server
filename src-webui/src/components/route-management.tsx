@@ -10,25 +10,29 @@ import {
 import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
 import { useMemo, useState } from "react";
 
-import { emptyRoute } from "../mock-data";
+import { emptyCase } from "../mock-data";
 import { RouteDialog } from "./route-dialog";
 
-import type { Route, Service } from "../mock-data";
+import type { IEntityCase, IEntityRoute, IEntityService } from "../mock-data";
 
 export function RouteManagement({
 	services,
 	routes,
 	onRoutesChange,
+	cases,
+	onCasesChange,
 }: {
-	services: Service[];
-	routes: Route[];
-	onRoutesChange: (routes: Route[]) => void;
+	services: IEntityService[];
+	routes: IEntityRoute[];
+	onRoutesChange: (routes: IEntityRoute[]) => void;
+	cases: IEntityCase[];
+	onCasesChange: (cases: IEntityCase[]) => void;
 }) {
 	const [serviceFilter, setServiceFilter] = useState<string | null>("all");
 	const [methodFilter, setMethodFilter] = useState<string | null>("all");
 	const [statusFilter, setStatusFilter] = useState<string | null>("enabled");
 	const [query, setQuery] = useState("");
-	const [editing, setEditing] = useState<Route | null>(null);
+	const [editing, setEditing] = useState<IEntityCase | null>(null);
 	const filtered = useMemo(
 		() =>
 			routes.filter(
@@ -48,12 +52,33 @@ export function RouteManagement({
 		onRoutesChange(
 			routes.map((route) => (route.id === id ? { ...route, enabled } : route)),
 		);
-	const save = (route: Route) => {
-		onRoutesChange(
-			route.id === "new"
-				? [...routes, route]
-				: routes.map((item) => (item.id === route.id ? route : item)),
+	const save = (mockCase: IEntityCase) => {
+		const isNew = mockCase.id === "new";
+		const savedCase = isNew
+			? { ...mockCase, id: `${mockCase.routeId}-case-${cases.length + 1}` }
+			: mockCase;
+		const nextCases = savedCase.enabled
+			? cases.map((item) =>
+					item.routeId === savedCase.routeId
+						? { ...item, enabled: item.id === savedCase.id }
+						: item,
+				)
+			: cases;
+		onCasesChange(
+			isNew
+				? [...nextCases, savedCase]
+				: nextCases.map((item) =>
+						item.id === savedCase.id ? savedCase : item,
+					),
 		);
+		if (savedCase.enabled)
+			onRoutesChange(
+				routes.map((route) =>
+					route.id === savedCase.routeId
+						? { ...route, activeCaseId: savedCase.id }
+						: route,
+				),
+			);
 		setEditing(null);
 	};
 	return (
@@ -62,7 +87,7 @@ export function RouteManagement({
 				<div className="section-heading">
 					<Button
 						className="primary-button"
-						onClick={() => setEditing(emptyRoute())}
+						onClick={() => setEditing(emptyCase(routes[0]?.id ?? ""))}
 					>
 						＋ 新增接口
 					</Button>
@@ -117,6 +142,7 @@ export function RouteManagement({
 								<th>服务</th>
 								<th>请求方法</th>
 								<th>接口路径</th>
+								<th>启用用例</th>
 								<th>状态</th>
 								<th aria-label="操作" />
 							</tr>
@@ -144,6 +170,11 @@ export function RouteManagement({
 										<code className="path">{route.path || "未填写路径"}</code>
 									</td>
 									<td>
+										{cases.find(
+											(mockCase) => mockCase.id === route.activeCaseId,
+										)?.name ?? "未启用用例"}
+									</td>
+									<td>
 										<div className="switch-label">
 											<Switch
 												aria-label={`${route.name} Mock 状态`}
@@ -157,13 +188,28 @@ export function RouteManagement({
 									</td>
 									<td>
 										<div className="row-actions">
-											<button type="button" onClick={() => setEditing(route)}>
-												查看响应
+											<button
+												type="button"
+												onClick={() =>
+													setEditing(
+														cases.find(
+															(mockCase) => mockCase.id === route.activeCaseId,
+														) ?? emptyCase(route.id),
+													)
+												}
+											>
+												查看用例
 											</button>
 											<button
 												type="button"
 												aria-label={`编辑${route.name}`}
-												onClick={() => setEditing(route)}
+												onClick={() =>
+													setEditing(
+														cases.find(
+															(mockCase) => mockCase.id === route.activeCaseId,
+														) ?? emptyCase(route.id),
+													)
+												}
 											>
 												⋯
 											</button>

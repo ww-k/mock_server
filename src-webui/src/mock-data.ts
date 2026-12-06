@@ -1,43 +1,55 @@
-export type Service = {
+export type IEntityService = {
 	id: string;
 	name: string;
 	code: string;
 	baseUrl: string;
-	routes: number;
 };
 
-export type Route = {
+export type IEntityRoute = {
 	id: string;
 	service: string;
 	name: string;
 	method: string;
 	path: string;
 	enabled: boolean;
+	activeCaseId?: string;
+};
+
+export type IEntityCase = {
+	id: string;
+	routeId: string;
+	name: string;
+	enabled: boolean;
 	responseStatus: number;
 	responseHeaders: string;
 	responseBody: string;
 };
 
-export const initialServices: Service[] = [
+export type IEntityScenario = {
+	id: string;
+	name: string;
+	description: string;
+	caseBindings: Record<string, string>;
+};
+
+export const initialServices: IEntityService[] = [
 	{
 		id: "user",
 		name: "用户系统",
 		code: "USER",
 		baseUrl: "https://user.example.com",
-		routes: 2,
 	},
 	{
 		id: "billing",
 		name: "计费系统",
 		code: "BILLING",
 		baseUrl: "https://billing.example.com",
-		routes: 1,
 	},
 ];
 
 const jsonHeaders = '{\n  "Content-Type": "application/json"\n}';
 
-export const initialRoutes: Route[] = [
+export const initialRoutes: IEntityRoute[] = [
 	{
 		id: "login",
 		service: "user",
@@ -45,9 +57,7 @@ export const initialRoutes: Route[] = [
 		method: "POST",
 		path: "/api/login",
 		enabled: true,
-		responseStatus: 200,
-		responseHeaders: jsonHeaders,
-		responseBody: '{\n  "token": "mock-token",\n  "expiresIn": 7200\n}',
+		activeCaseId: "login-default",
 	},
 	{
 		id: "list",
@@ -56,9 +66,7 @@ export const initialRoutes: Route[] = [
 		method: "GET",
 		path: "/api/list",
 		enabled: true,
-		responseStatus: 200,
-		responseHeaders: jsonHeaders,
-		responseBody: '{\n  "items": [],\n  "total": 0\n}',
+		activeCaseId: "list-default",
 	},
 	{
 		id: "billing-query",
@@ -67,19 +75,86 @@ export const initialRoutes: Route[] = [
 		method: "GET",
 		path: "/api/billing/query",
 		enabled: false,
+		activeCaseId: "billing-default",
+	},
+];
+
+export const initialCases: IEntityCase[] = [
+	{
+		id: "login-default",
+		routeId: "login",
+		name: "默认登录响应",
+		enabled: true,
+		responseStatus: 200,
+		responseHeaders: jsonHeaders,
+		responseBody: '{\n  "token": "mock-token",\n  "expiresIn": 7200\n}',
+	},
+	{
+		id: "login-error",
+		routeId: "login",
+		name: "登录失败响应",
+		enabled: false,
+		responseStatus: 401,
+		responseHeaders: jsonHeaders,
+		responseBody: '{\n  "message": "invalid credentials"\n}',
+	},
+	{
+		id: "list-default",
+		routeId: "list",
+		name: "空列表响应",
+		enabled: true,
+		responseStatus: 200,
+		responseHeaders: jsonHeaders,
+		responseBody: '{\n  "items": [],\n  "total": 0\n}',
+	},
+	{
+		id: "list-seeded",
+		routeId: "list",
+		name: "带数据列表响应",
+		enabled: false,
+		responseStatus: 200,
+		responseHeaders: jsonHeaders,
+		responseBody: '{\n  "items": [{ "id": 1 }],\n  "total": 1\n}',
+	},
+	{
+		id: "billing-default",
+		routeId: "billing-query",
+		name: "空账单响应",
+		enabled: true,
 		responseStatus: 200,
 		responseHeaders: jsonHeaders,
 		responseBody: '{\n  "items": [],\n  "total": 0\n}',
 	},
 ];
 
-export function emptyRoute(): Route {
+export const initialScenarios: IEntityScenario[] = [
+	{
+		id: "scenario-1",
+		name: "业务场景 1",
+		description: "默认成功流程",
+		caseBindings: {
+			login: "login-default",
+			list: "list-default",
+			"billing-query": "billing-default",
+		},
+	},
+	{
+		id: "scenario-2",
+		name: "业务场景 2",
+		description: "异常与带数据流程",
+		caseBindings: {
+			login: "login-error",
+			list: "list-seeded",
+			"billing-query": "billing-default",
+		},
+	},
+];
+
+export function emptyCase(routeId: string): IEntityCase {
 	return {
 		id: "new",
-		service: "user",
+		routeId,
 		name: "",
-		method: "GET",
-		path: "",
 		enabled: true,
 		responseStatus: 200,
 		responseHeaders: jsonHeaders,

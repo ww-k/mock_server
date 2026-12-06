@@ -10,12 +10,12 @@ import {
 import { Input } from "@ui-sdk/react/input";
 import { useState } from "react";
 
-import type { Service } from "../mock-data";
+import type { IEntityService } from "../mock-data";
 
 export function AddServiceDialog({
 	onAdd,
 }: {
-	onAdd: (service: Service) => void;
+	onAdd: (service: IEntityService) => void;
 }) {
 	const [name, setName] = useState("");
 	const [code, setCode] = useState("");
@@ -64,7 +64,7 @@ export function AddServiceDialog({
 						className="primary-button"
 						onClick={() => {
 							if (name && code && baseUrl)
-								onAdd({ id: code, name, code, baseUrl, routes: 0 });
+								onAdd({ id: code, name, code, baseUrl });
 						}}
 					>
 						保存服务

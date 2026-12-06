@@ -1,8 +1,10 @@
 import type { ReactNode } from "react";
 
+export type Page = "routes" | "services" | "scenarios" | "cases";
+
 type AppShellProps = {
-	page: "routes" | "services";
-	onPageChange: (page: "routes" | "services") => void;
+	page: Page;
+	onPageChange: (page: Page) => void;
 	children: ReactNode;
 };
 
@@ -26,16 +28,28 @@ export function AppShell({ page, onPageChange, children }: AppShellProps) {
 					</button>
 					<button
 						type="button"
+						className={page === "cases" ? "nav-item active" : "nav-item"}
+						onClick={() => onPageChange("cases")}
+					>
+						<span className="nav-icon">◈</span>Mock 用例
+					</button>
+					<button
+						type="button"
 						className={page === "services" ? "nav-item active" : "nav-item"}
 						onClick={() => onPageChange("services")}
 					>
 						<span className="nav-icon">↗</span>代理服务
 					</button>
+					<button
+						type="button"
+						className={page === "scenarios" ? "nav-item active" : "nav-item"}
+						onClick={() => onPageChange("scenarios")}
+					>
+						<span className="nav-icon">◇</span>业务场景
+					</button>
 				</nav>
 			</aside>
-			<main className="main-content">
-				{children}
-			</main>
+			<main className="main-content">{children}</main>
 		</div>
 	);
 }

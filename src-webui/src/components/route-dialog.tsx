@@ -9,12 +9,12 @@ import {
 } from "@ui-sdk/react/dialog";
 import { Input } from "@ui-sdk/react/input";
 
-import type { Route } from "../mock-data";
+import type { IEntityCase } from "../mock-data";
 
 type RouteDialogProps = {
-	route: Route | null;
+	route: IEntityCase | null;
 	onClose: () => void;
-	onSave: (route: Route) => void;
+	onSave: (route: IEntityCase) => void;
 };
 
 export function RouteDialog({ route, onClose, onSave }: RouteDialogProps) {
@@ -24,7 +24,7 @@ export function RouteDialog({ route, onClose, onSave }: RouteDialogProps) {
 			<DialogBackdrop />
 			<DialogContent className="edit-dialog">
 				<DialogTitle>
-					{route.id === "new" ? "新增 Mock 接口" : "Mock 响应内容"}
+					{route.id === "new" ? "新增 Mock 用例" : "Mock 用例响应"}
 				</DialogTitle>
 				<DialogDescription>
 					配置接口匹配信息和返回内容，保存后立即生效。
@@ -42,28 +42,19 @@ function RouteForm({
 	route,
 	onSave,
 }: {
-	route: Route;
-	onSave: (route: Route) => void;
+	route: IEntityCase;
+	onSave: (route: IEntityCase) => void;
 }) {
 	const [draft, setDraft] = React.useState(route);
 	return (
 		<div className="dialog-form">
 			<div className="form-field">
-				接口名称
+				用例名称
 				<Input
-					aria-label="接口名称"
+					aria-label="用例名称"
 					value={draft.name}
 					onValueChange={(value) => setDraft({ ...draft, name: value })}
-					placeholder="例如：用户详情"
-				/>
-			</div>
-			<div className="form-field">
-				接口路径
-				<Input
-					aria-label="接口路径"
-					value={draft.path}
-					onValueChange={(value) => setDraft({ ...draft, path: value })}
-					placeholder="/api/example"
+					placeholder="例如：成功响应"
 				/>
 			</div>
 			<div className="form-field">

@@ -31,29 +31,76 @@ BILLING:
 
 ## 4. 数据模型
 
-### ProxyService
+### Service
 
-| 字段      | 类型     | 说明         |
-| --------- | -------- | ------------ |
-| id        | string   | 唯一标识     |
-| name      | string   | 服务名称     |
-| code      | string   | URL 前缀     |
-| baseUrl   | string   | 上游服务地址 |
-| updatedAt | datetime | 最近更新时间 |
+| 字段    | 类型   | 说明         |
+| ------- | ------ | ------------ |
+| id      | string | 唯一标识     |
+| name    | string | 服务名称     |
+| code    | string | URL 前缀     |
+| baseUrl | string | 上游服务地址 |
 
-### MockRoute
+### Route
 
-| 字段            | 类型    | 说明                                |
-| --------------- | ------- | ----------------------------------- |
-| id              | string  | 唯一标识                            |
-| serviceId       | string  | 所属代理服务                        |
-| name            | string  | 接口名称                            |
-| method          | enum    | GET、POST、PUT、PATCH、DELETE 等    |
-| path            | string  | 以 `/` 开头的接口路径，可带查询参数 |
-| enabled         | boolean | 是否参与 Mock 匹配                  |
-| responseStatus  | number  | HTTP 响应状态码，如 200、404        |
-| responseHeaders | object  | HTTP 响应头键值对                   |
-| responseBody    | string  | HTTP 响应体，可为 JSON 或纯文本     |
+| 字段         | 类型    | 说明                                |
+| ------------ | ------- | ----------------------------------- |
+| id           | string  | 唯一标识                            |
+| serviceId    | string  | 所属代理服务                        |
+| name         | string  | 接口名称                            |
+| method       | enum    | GET、POST、PUT、PATCH、DELETE 等    |
+| path         | string  | 以 `/` 开头的接口路径，可带查询参数 |
+| enabled      | boolean | 是否参与 Mock 匹配                  |
+| activeCaseId | string  | 当前启用的 Mock 用例，可为空        |
+
+### Case
+
+一个 Mock 接口可以绑定多个用例，但同一接口最多只能启用一个用例。至少有一个用例启用时，接口才会返回 Mock；否则请求按未命中处理并代理到上游服务。
+
+#### Case 表结构
+
+| 字段            | 类型   | 说明                            |
+| --------------- | ------ | ------------------------------- |
+| id              | string | 唯一标识                        |
+| routeId         | string | 所属 Mock 接口                  |
+| name            | string | 用例名称                        |
+| responseStatus  | number | HTTP 响应状态码，如 200、404    |
+| responseHeaders | object | HTTP 响应头键值对               |
+| responseBody    | string | HTTP 响应体，可为 JSON 或纯文本 |
+
+#### RouteCaseRelation 表结构
+
+Route、Case绑定关系
+
+| 字段    | 类型   | 说明 |
+| ------- | ------ | ---- |
+| routeId | string |      |
+| caseId  | string |      |
+
+### Scenario
+
+业务场景用于批量切换多个接口的启用用例。场景保存接口到用例的绑定关系，启用场景时将关联接口切换到对应的用例。
+
+#### Scenario 表结构
+
+业务场景基本信息，页面显示用的
+
+| 字段        | 类型   | 说明     |
+| ----------- | ------ | -------- |
+| id          | string | 唯一标识 |
+| name        | string | 场景名称 |
+| description | string | 场景说明 |
+
+#### ScenarioRouteCaseRelation 表结构
+
+Scenario、Route、Case绑定关系
+
+| 字段       | 类型   | 说明 |
+| ---------- | ------ | ---- |
+| scenarioId | string |      |
+| routeId    | string |      |
+| caseId     | string |      |
+
+例如，启用“业务场景 1”后，Mock 接口 1 启用用例 1-1，Mock 接口 2 启用用例 2-1；启用“业务场景 2”后分别切换到用例 1-2 和 2-2。
 
 ## 5. 非功能要求
 

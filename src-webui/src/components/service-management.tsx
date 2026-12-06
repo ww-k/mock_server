@@ -1,13 +1,13 @@
 import { AddServiceDialog } from "./add-service-dialog";
 
-import type { Service } from "../mock-data";
+import type { IEntityService } from "../mock-data";
 
 export function ServiceManagement({
 	services,
 	onAdd,
 }: {
-	services: Service[];
-	onAdd: (service: Service) => void;
+	services: IEntityService[];
+	onAdd: (service: IEntityService) => void;
 }) {
 	return (
 		<section className="content-section">
