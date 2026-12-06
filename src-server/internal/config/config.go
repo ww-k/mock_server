@@ -10,6 +10,8 @@ import (
 type Config struct {
 	Port      int
 	ClientDir string
+	DBDriver  string
+	DBDSN     string
 }
 
 func Load() (Config, error) {
@@ -22,9 +24,22 @@ func Load() (Config, error) {
 		port = parsed
 	}
 
+	driver := os.Getenv("MOCK_SERVER_DB_DRIVER")
+	if driver == "" {
+		driver = "mysql"
+	}
+	dsn := os.Getenv("MOCK_SERVER_DB_DSN")
+	if dsn == "" && driver == "mysql" {
+		dsn = "root:" + os.Getenv("MOCK_SERVER_DB_PASSWORD") + "@tcp(127.0.0.1:3306)/mock_server?charset=utf8mb4&parseTime=True&loc=Local"
+	}
+	if driver != "mysql" && driver != "postgres" && driver != "postgresql" {
+		return Config{}, fmt.Errorf("MOCK_SERVER_DB_DRIVER must be mysql or postgres: %q", driver)
+	}
 	return Config{
 		Port:      port,
 		ClientDir: clientDirectory(),
+		DBDriver:  driver,
+		DBDSN:     dsn,
 	}, nil
 }
 
