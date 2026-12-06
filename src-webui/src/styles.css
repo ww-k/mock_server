@@ -12,11 +12,6 @@ body {
 	min-width: 320px;
 	min-height: 100vh;
 }
-button,
-input,
-textarea {
-	font: inherit;
-}
 .app-shell {
 	min-height: 100vh;
 	display: flex;
@@ -240,40 +235,42 @@ code {
 .dialog-form .form-field {
 	display: grid;
 	gap: 7px;
-	color: #54716e;
 	font-size: 11px;
 	font-weight: 650;
 }
 .dialog-form [data-slot="input"] {
 	width: 100%;
 	min-height: 36px;
-	border: 1px solid #d6e3e0;
 	border-radius: 4px;
 	padding: 0 10px;
 }
-.dialog-form textarea {
-	min-height: 145px;
-	resize: vertical;
-	padding: 10px;
-	border: 1px solid #d6e3e0;
-	border-radius: 4px;
-	color: #385553;
-	font-family: ui-monospace, monospace;
+.dialog-form select {
+	min-height: 36px;
+	padding: 7px 10px;
+	border: 1px solid var(--ui-input);
+	border-radius: var(--ui-radius);
+	background: var(--ui-background);
+	color: var(--ui-foreground);
+}
+.dialog-form select[multiple] {
+	min-height: 92px;
+}
+.row-actions .danger {
+	color: #b45454;
+}
+.scenario-deactivate {
+	margin-top: 14px;
+	border: 0;
+	background: transparent;
+	color: var(--ui-muted-foreground);
 	font-size: 12px;
-	outline-color: #43ad90;
+	cursor: pointer;
 }
 .dialog-actions {
 	display: flex;
 	justify-content: flex-end;
 	gap: 10px;
 	margin-top: 23px;
-}
-.secondary-button {
-	border: 1px solid #cbdad7;
-	border-radius: 4px;
-	background: #fff;
-	color: #52706d;
-	font-size: 12px;
 }
 .dialog-close {
 	position: absolute;
@@ -433,4 +430,35 @@ th {
 	border-radius: var(--ui-radius);
 	background: var(--ui-background);
 	color: var(--ui-foreground);
+}
+.scenario-bindings-dialog {
+	width: min(700px, calc(100% - 32px));
+}
+.binding-toolbar {
+	display: flex;
+	justify-content: flex-end;
+	margin-top: 19px;
+}
+.binding-table-wrap {
+	margin-top: 12px;
+}
+.binding-table-wrap [data-slot="select-trigger"] {
+	width: 100%;
+	min-width: 150px;
+	min-height: 36px;
+	border: 1px solid var(--ui-input);
+	border-radius: var(--ui-radius);
+	background: var(--ui-background);
+	color: var(--ui-foreground);
+	font-size: 12px;
+}
+.binding-table-wrap td:last-child {
+	width: 70px;
+	text-align: right;
+}
+.binding-table-wrap td:last-child button {
+	border: 0;
+	background: transparent;
+	color: #b45454;
+	cursor: pointer;
 }

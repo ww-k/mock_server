@@ -10,8 +10,8 @@ import {
 import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
 import { useMemo, useState } from "react";
 
-import { emptyCase } from "../mock-data";
-import { RouteDialog } from "./route-dialog";
+import { CasePickerDialog } from "./case-picker-dialog";
+import { RouteEditorDialog } from "./route-editor-dialog";
 
 import type { IEntityCase, IEntityRoute, IEntityService } from "../mock-data";
 
@@ -32,7 +32,8 @@ export function RouteManagement({
 	const [methodFilter, setMethodFilter] = useState<string | null>("all");
 	const [statusFilter, setStatusFilter] = useState<string | null>("enabled");
 	const [query, setQuery] = useState("");
-	const [editing, setEditing] = useState<IEntityCase | null>(null);
+	const [editingRoute, setEditingRoute] = useState<IEntityRoute | null>(null);
+	const [settingRoute, setSettingRoute] = useState<IEntityRoute | null>(null);
 	const filtered = useMemo(
 		() =>
 			routes.filter(
@@ -52,34 +53,30 @@ export function RouteManagement({
 		onRoutesChange(
 			routes.map((route) => (route.id === id ? { ...route, enabled } : route)),
 		);
-	const save = (mockCase: IEntityCase) => {
-		const isNew = mockCase.id === "new";
-		const savedCase = isNew
-			? { ...mockCase, id: `${mockCase.routeId}-case-${cases.length + 1}` }
-			: mockCase;
-		const nextCases = savedCase.enabled
-			? cases.map((item) =>
-					item.routeId === savedCase.routeId
-						? { ...item, enabled: item.id === savedCase.id }
-						: item,
-				)
-			: cases;
-		onCasesChange(
+	const saveRoute = (route: IEntityRoute) => {
+		const isNew = route.id === "new";
+		onRoutesChange(
 			isNew
-				? [...nextCases, savedCase]
-				: nextCases.map((item) =>
-						item.id === savedCase.id ? savedCase : item,
-					),
+				? [...routes, { ...route, id: `route-${routes.length + 1}` }]
+				: routes.map((item) => (item.id === route.id ? route : item)),
 		);
-		if (savedCase.enabled)
-			onRoutesChange(
-				routes.map((route) =>
-					route.id === savedCase.routeId
-						? { ...route, activeCaseId: savedCase.id }
-						: route,
-				),
-			);
-		setEditing(null);
+		setEditingRoute(null);
+	};
+	const removeRoute = (id: string) => {
+		onRoutesChange(routes.filter((route) => route.id !== id));
+		onCasesChange(
+			cases.filter((item) => !(item.routeIds ?? [item.routeId]).includes(id)),
+		);
+	};
+	const applyCase = (routeId: string, caseId: string | null) => {
+		onRoutesChange(
+			routes.map((route) =>
+				route.id === routeId
+					? { ...route, activeCaseId: caseId ?? undefined }
+					: route,
+			),
+		);
+		setSettingRoute(null);
 	};
 	return (
 		<>
@@ -87,7 +84,16 @@ export function RouteManagement({
 				<div className="section-heading">
 					<Button
 						className="primary-button"
-						onClick={() => setEditing(emptyCase(routes[0]?.id ?? ""))}
+						onClick={() =>
+							setEditingRoute({
+								id: "new",
+								service: services[0]?.id ?? "",
+								name: "",
+								method: "GET",
+								path: "",
+								enabled: true,
+							})
+						}
 					>
 						＋ 新增接口
 					</Button>
@@ -190,28 +196,23 @@ export function RouteManagement({
 										<div className="row-actions">
 											<button
 												type="button"
-												onClick={() =>
-													setEditing(
-														cases.find(
-															(mockCase) => mockCase.id === route.activeCaseId,
-														) ?? emptyCase(route.id),
-													)
-												}
+												onClick={() => setSettingRoute(route)}
 											>
-												查看用例
+												设置用例
 											</button>
 											<button
 												type="button"
 												aria-label={`编辑${route.name}`}
-												onClick={() =>
-													setEditing(
-														cases.find(
-															(mockCase) => mockCase.id === route.activeCaseId,
-														) ?? emptyCase(route.id),
-													)
-												}
+												onClick={() => setEditingRoute(route)}
 											>
-												⋯
+												编辑
+											</button>
+											<button
+												type="button"
+												className="danger"
+												onClick={() => removeRoute(route.id)}
+											>
+												删除
 											</button>
 										</div>
 									</td>
@@ -224,10 +225,17 @@ export function RouteManagement({
 					)}
 				</div>
 			</section>
-			<RouteDialog
-				route={editing}
-				onClose={() => setEditing(null)}
-				onSave={save}
+			<RouteEditorDialog
+				route={editingRoute}
+				services={services}
+				onClose={() => setEditingRoute(null)}
+				onSave={saveRoute}
+			/>
+			<CasePickerDialog
+				route={settingRoute}
+				cases={cases}
+				onClose={() => setSettingRoute(null)}
+				onApply={(caseId) => settingRoute && applyCase(settingRoute.id, caseId)}
 			/>
 		</>
 	);

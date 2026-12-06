@@ -20,30 +20,46 @@ export function CaseManagement({
 	const [editing, setEditing] = useState<IEntityCase | null>(null);
 	const save = (mockCase: IEntityCase) => {
 		const isNew = mockCase.id === "new";
-		const saved = isNew
-			? { ...mockCase, id: `${mockCase.routeId}-case-${cases.length + 1}` }
-			: mockCase;
-		const next = saved.enabled
+		const saved = {
+			...mockCase,
+			routeIds:
+				mockCase.routeIds ?? (mockCase.routeId ? [mockCase.routeId] : []),
+		};
+		const savedCase = isNew
+			? { ...saved, id: `${saved.routeId || "case"}-${cases.length + 1}` }
+			: saved;
+		const boundIds = savedCase.routeIds ?? [];
+		const next = savedCase.enabled
 			? cases.map((item) =>
-				item.routeId === saved.routeId
-					? { ...item, enabled: item.id === saved.id }
-					: item,
-			)
+					(item.routeIds ?? [item.routeId]).some((id) => boundIds.includes(id))
+						? { ...item, enabled: item.id === savedCase.id }
+						: item,
+				)
 			: cases;
 		onCasesChange(
 			isNew
-				? [...next, saved]
-				: next.map((item) => (item.id === saved.id ? saved : item)),
+				? [...next, savedCase]
+				: next.map((item) => (item.id === savedCase.id ? savedCase : item)),
 		);
-		if (saved.enabled)
+		if (savedCase.enabled)
 			onRoutesChange(
 				routes.map((route) =>
-					route.id === saved.routeId
-						? { ...route, activeCaseId: saved.id }
+					boundIds.includes(route.id)
+						? { ...route, activeCaseId: savedCase.id }
 						: route,
 				),
 			);
 		setEditing(null);
+	};
+	const remove = (id: string) => {
+		onCasesChange(cases.filter((item) => item.id !== id));
+		onRoutesChange(
+			routes.map((route) =>
+				route.activeCaseId === id
+					? { ...route, activeCaseId: undefined }
+					: route,
+			),
+		);
 	};
 	return (
 		<>
@@ -68,8 +84,8 @@ export function CaseManagement({
 						</thead>
 						<tbody>
 							{cases.map((mockCase) => {
-								const route = routes.find(
-									(item) => item.id === mockCase.routeId,
+								const boundRoutes = routes.filter((item) =>
+									(mockCase.routeIds ?? [mockCase.routeId]).includes(item.id),
 								);
 								return (
 									<tr key={mockCase.id}>
@@ -77,7 +93,10 @@ export function CaseManagement({
 											<div className="route-name">{mockCase.name}</div>
 										</td>
 										<td>
-											<code className="path">{route?.name}</code>
+											<code className="path">
+												{boundRoutes.map((route) => route.name).join("、") ||
+													"未绑定接口"}
+											</code>
 										</td>
 										<td>
 											<code className="method">{mockCase.responseStatus}</code>
@@ -88,11 +107,18 @@ export function CaseManagement({
 													type="button"
 													onClick={() => setEditing(mockCase)}
 												>
+													绑定接口
+												</button>
+												<button
+													type="button"
+													onClick={() => setEditing(mockCase)}
+												>
 													编辑
 												</button>
 												<button
 													type="button"
 													aria-label={`删除${mockCase.name}`}
+													onClick={() => remove(mockCase.id)}
 												>
 													删除
 												</button>
@@ -107,6 +133,7 @@ export function CaseManagement({
 			</section>
 			<RouteDialog
 				route={editing}
+				routes={routes}
 				onClose={() => setEditing(null)}
 				onSave={save}
 			/>

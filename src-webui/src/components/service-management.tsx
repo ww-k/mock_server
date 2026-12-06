@@ -1,3 +1,5 @@
+import { useState } from "react";
+
 import { AddServiceDialog } from "./add-service-dialog";
 
 import type { IEntityService } from "../mock-data";
@@ -5,10 +7,17 @@ import type { IEntityService } from "../mock-data";
 export function ServiceManagement({
 	services,
 	onAdd,
+	onDelete,
 }: {
 	services: IEntityService[];
 	onAdd: (service: IEntityService) => void;
+	onDelete: (id: string) => void;
 }) {
+	const [editing, setEditing] = useState<IEntityService | null>(null);
+	const save = (service: IEntityService) => {
+		onAdd(service);
+		setEditing(null);
+	};
 	return (
 		<section className="content-section">
 			<div className="section-heading">
@@ -38,8 +47,14 @@ export function ServiceManagement({
 								</td>
 								<td>
 									<div className="row-actions">
-										<button type="button">编辑</button>
-										<button type="button" className="danger">
+										<button type="button" onClick={() => setEditing(service)}>
+											编辑
+										</button>
+										<button
+											type="button"
+											className="danger"
+											onClick={() => onDelete(service.id)}
+										>
 											删除
 										</button>
 									</div>
@@ -49,6 +64,14 @@ export function ServiceManagement({
 					</tbody>
 				</table>
 			</div>
+			{editing && (
+				<AddServiceDialog
+					service={editing}
+					triggerLabel="编辑服务"
+					onAdd={save}
+					onClose={() => setEditing(null)}
+				/>
+			)}
 		</section>
 	);
 }

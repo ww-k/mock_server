@@ -18,6 +18,7 @@ export type IEntityRoute = {
 export type IEntityCase = {
 	id: string;
 	routeId: string;
+	routeIds?: string[];
 	name: string;
 	enabled: boolean;
 	responseStatus: number;
@@ -154,6 +155,7 @@ export function emptyCase(routeId: string): IEntityCase {
 	return {
 		id: "new",
 		routeId,
+		routeIds: routeId ? [routeId] : [],
 		name: "",
 		enabled: true,
 		responseStatus: 200,

@@ -1,23 +1,40 @@
 import { Button } from "@ui-sdk/react/button";
 import {
+	Combobox,
+	ComboboxContent,
+	ComboboxEmpty,
+	ComboboxInput,
+	ComboboxItem,
+	ComboboxItemIndicator,
+	ComboboxLabel,
+	ComboboxList,
+} from "@ui-sdk/react/combobox";
+import {
 	Dialog,
 	DialogBackdrop,
 	DialogClose,
 	DialogContent,
-	DialogDescription,
 	DialogTitle,
 } from "@ui-sdk/react/dialog";
 import { Input } from "@ui-sdk/react/input";
+import { Textarea } from "@ui-sdk/react/textarea";
+import { useState } from "react";
 
-import type { IEntityCase } from "../mock-data";
+import type { IEntityCase, IEntityRoute } from "../mock-data";
 
 type RouteDialogProps = {
 	route: IEntityCase | null;
+	routes?: IEntityRoute[];
 	onClose: () => void;
 	onSave: (route: IEntityCase) => void;
 };
 
-export function RouteDialog({ route, onClose, onSave }: RouteDialogProps) {
+export function RouteDialog({
+	route,
+	routes = [],
+	onClose,
+	onSave,
+}: RouteDialogProps) {
 	if (!route) return null;
 	return (
 		<Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -26,10 +43,7 @@ export function RouteDialog({ route, onClose, onSave }: RouteDialogProps) {
 				<DialogTitle>
 					{route.id === "new" ? "新增 Mock 用例" : "Mock 用例响应"}
 				</DialogTitle>
-				<DialogDescription>
-					配置接口匹配信息和返回内容，保存后立即生效。
-				</DialogDescription>
-				<RouteForm route={route} onSave={onSave} />
+				<RouteForm route={route} routes={routes} onSave={onSave} />
 				<DialogClose className="dialog-close" aria-label="关闭">
 					×
 				</DialogClose>
@@ -40,14 +54,49 @@ export function RouteDialog({ route, onClose, onSave }: RouteDialogProps) {
 
 function RouteForm({
 	route,
+	routes,
 	onSave,
 }: {
 	route: IEntityCase;
+	routes: IEntityRoute[];
 	onSave: (route: IEntityCase) => void;
 }) {
-	const [draft, setDraft] = React.useState(route);
+	const [draft, setDraft] = useState({
+		...route,
+		routeIds: route.routeIds ?? (route.routeId ? [route.routeId] : []),
+	});
+	const updateBindings = (value: string[]) =>
+		setDraft({ ...draft, routeIds: value, routeId: value[0] ?? "" });
+	const routeLabel = (value: string) =>
+		routes.find((item) => item.id === value)?.name ?? value;
 	return (
 		<div className="dialog-form">
+			<div className="form-field">
+				<Combobox
+					multiple
+					value={draft.routeIds}
+					onValueChange={updateBindings}
+					itemToLabel={routeLabel}
+				>
+					<ComboboxLabel>绑定接口（可选，可多选）</ComboboxLabel>
+					<ComboboxInput aria-label="绑定接口" placeholder="搜索并选择接口" />
+					<ComboboxContent>
+						<ComboboxEmpty>没有匹配的接口</ComboboxEmpty>
+						<ComboboxList>
+							{routes.map((item) => (
+								<ComboboxItem
+									key={item.id}
+									value={item.id}
+									label={`${item.name}（${item.method} ${item.path}）`}
+								>
+									{item.name}（{item.method} {item.path}）
+									<ComboboxItemIndicator />
+								</ComboboxItem>
+							))}
+						</ComboboxList>
+					</ComboboxContent>
+				</Combobox>
+			</div>
 			<div className="form-field">
 				用例名称
 				<Input
@@ -70,22 +119,20 @@ function RouteForm({
 			</div>
 			<div className="form-field">
 				响应 Headers
-				<textarea
+				<Textarea
 					aria-label="响应 Headers"
 					value={draft.responseHeaders}
-					onChange={(event) =>
-						setDraft({ ...draft, responseHeaders: event.target.value })
+					onValueChange={(responseHeaders) =>
+						setDraft({ ...draft, responseHeaders })
 					}
 				/>
 			</div>
 			<div className="form-field">
 				响应 Body
-				<textarea
+				<Textarea
 					aria-label="响应 Body"
 					value={draft.responseBody}
-					onChange={(event) =>
-						setDraft({ ...draft, responseBody: event.target.value })
-					}
+					onValueChange={(responseBody) => setDraft({ ...draft, responseBody })}
 				/>
 			</div>
 			<div className="dialog-actions">
@@ -97,5 +144,3 @@ function RouteForm({
 		</div>
 	);
 }
-
-import * as React from "react";

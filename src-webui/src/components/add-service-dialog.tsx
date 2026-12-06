@@ -3,7 +3,6 @@ import {
 	DialogBackdrop,
 	DialogClose,
 	DialogContent,
-	DialogDescription,
 	DialogTitle,
 	DialogTrigger,
 } from "@ui-sdk/react/dialog";
@@ -14,21 +13,29 @@ import type { IEntityService } from "../mock-data";
 
 export function AddServiceDialog({
 	onAdd,
+	service,
+	triggerLabel = "＋ 新增服务",
+	onClose,
 }: {
 	onAdd: (service: IEntityService) => void;
+	service?: IEntityService;
+	triggerLabel?: string;
+	onClose?: () => void;
 }) {
-	const [name, setName] = useState("");
-	const [code, setCode] = useState("");
-	const [baseUrl, setBaseUrl] = useState("");
+	const [name, setName] = useState(service?.name ?? "");
+	const [code, setCode] = useState(service?.code ?? "");
+	const [baseUrl, setBaseUrl] = useState(service?.baseUrl ?? "");
 	return (
-		<Dialog>
-			<DialogTrigger className="primary-button">＋ 新增服务</DialogTrigger>
+		<Dialog
+			open={service ? true : undefined}
+			onOpenChange={(open) => service && !open && onClose?.()}
+		>
+			{!service && (
+				<DialogTrigger className="primary-button">{triggerLabel}</DialogTrigger>
+			)}
 			<DialogBackdrop />
 			<DialogContent className="edit-dialog">
-				<DialogTitle>新增代理服务</DialogTitle>
-				<DialogDescription>
-					添加一个依赖服务并设置它的上游 Base URL。
-				</DialogDescription>
+				<DialogTitle>{service ? "编辑代理服务" : "新增代理服务"}</DialogTitle>
 				<div className="dialog-form">
 					<div className="form-field">
 						服务名称
@@ -64,7 +71,7 @@ export function AddServiceDialog({
 						className="primary-button"
 						onClick={() => {
 							if (name && code && baseUrl)
-								onAdd({ id: code, name, code, baseUrl });
+								onAdd({ id: service?.id ?? code, name, code, baseUrl });
 						}}
 					>
 						保存服务

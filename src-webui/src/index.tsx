@@ -8,14 +8,14 @@ import { RouteManagement } from "./components/route-management";
 import { ScenarioManagement } from "./components/scenario-management";
 import { ServiceManagement } from "./components/service-management";
 import {
-	initialCases,
-	initialRoutes,
-	initialScenarios,
-	initialServices,
 	type IEntityCase,
 	type IEntityRoute,
 	type IEntityScenario,
 	type IEntityService,
+	initialCases,
+	initialRoutes,
+	initialScenarios,
+	initialServices,
 } from "./mock-data";
 import "./styles.css";
 
@@ -24,7 +24,8 @@ function App() {
 	const [services, setServices] = useState<IEntityService[]>(initialServices);
 	const [routes, setRoutes] = useState<IEntityRoute[]>(initialRoutes);
 	const [cases, setCases] = useState<IEntityCase[]>(initialCases);
-	const [scenarios] = useState<IEntityScenario[]>(initialScenarios);
+	const [scenarios, setScenarios] =
+		useState<IEntityScenario[]>(initialScenarios);
 	const [activeScenarioId, setActiveScenarioId] = useState<string | null>(
 		"scenario-1",
 	);
@@ -32,7 +33,9 @@ function App() {
 		setCases((items) =>
 			items.map((item) => ({
 				...item,
-				enabled: scenario.caseBindings[item.routeId] === item.id,
+				enabled: (item.routeIds ?? [item.routeId]).some(
+					(routeId) => scenario.caseBindings[routeId] === item.id,
+				),
 			})),
 		);
 		setRoutes((items) =>
@@ -67,11 +70,23 @@ function App() {
 			) : page === "services" ? (
 				<ServiceManagement
 					services={services}
-					onAdd={(service) => setServices((items) => [...items, service])}
+					onAdd={(service) =>
+						setServices((items) =>
+							items.some((item) => item.id === service.id)
+								? items.map((item) => (item.id === service.id ? service : item))
+								: [...items, service],
+						)
+					}
+					onDelete={(id) =>
+						setServices((items) => items.filter((item) => item.id !== id))
+					}
 				/>
 			) : (
 				<ScenarioManagement
 					scenarios={scenarios}
+					onScenariosChange={setScenarios}
+					routes={routes}
+					cases={cases}
 					activeScenarioId={activeScenarioId}
 					onActivate={activateScenario}
 					onDeactivate={deactivateScenario}
