@@ -14,8 +14,10 @@ import {
 	type IEntityService,
 	initialCases,
 	initialRoutes,
+	initialScenarioRouteCaseRelations,
 	initialScenarios,
 	initialServices,
+	type ScenarioRouteCaseRelation,
 } from "./mock-data";
 import "./styles.css";
 
@@ -26,29 +28,29 @@ function App() {
 	const [cases, setCases] = useState<IEntityCase[]>(initialCases);
 	const [scenarios, setScenarios] =
 		useState<IEntityScenario[]>(initialScenarios);
-	const [activeScenarioId, setActiveScenarioId] = useState<string | null>(
-		"scenario-1",
-	);
+	const [scenarioRelations, setScenarioRelations] = useState<
+		ScenarioRouteCaseRelation[]
+	>(initialScenarioRouteCaseRelations);
 	const activateScenario = (scenario: IEntityScenario) => {
+		const caseByRoute = new Map(
+			scenarioRelations
+				.filter((relation) => relation.scenarioId === scenario.id)
+				.map((relation) => [relation.routeId, relation.caseId]),
+		);
 		setCases((items) =>
 			items.map((item) => ({
 				...item,
 				enabled: (item.routeIds ?? [item.routeId]).some(
-					(routeId) => scenario.caseBindings[routeId] === item.id,
+					(routeId) => caseByRoute.get(routeId) === item.id,
 				),
 			})),
 		);
 		setRoutes((items) =>
 			items.map((route) => ({
 				...route,
-				activeCaseId: scenario.caseBindings[route.id] ?? route.activeCaseId,
+				activeCaseId: caseByRoute.get(route.id) ?? route.activeCaseId,
 			})),
 		);
-		setActiveScenarioId(scenario.id);
-	};
-	const deactivateScenario = () => {
-		setCases((items) => items.map((item) => ({ ...item, enabled: false })));
-		setActiveScenarioId(null);
 	};
 	return (
 		<AppShell page={page} onPageChange={setPage}>
@@ -87,9 +89,9 @@ function App() {
 					onScenariosChange={setScenarios}
 					routes={routes}
 					cases={cases}
-					activeScenarioId={activeScenarioId}
+					relations={scenarioRelations}
+					onRelationsChange={setScenarioRelations}
 					onActivate={activateScenario}
-					onDeactivate={deactivateScenario}
 				/>
 			)}
 		</AppShell>

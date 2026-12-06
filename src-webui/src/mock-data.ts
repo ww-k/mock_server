@@ -30,7 +30,12 @@ export type IEntityScenario = {
 	id: string;
 	name: string;
 	description: string;
-	caseBindings: Record<string, string>;
+};
+
+export type ScenarioRouteCaseRelation = {
+	scenarioId: string;
+	routeId: string;
+	caseId: string;
 };
 
 export const initialServices: IEntityService[] = [
@@ -133,21 +138,28 @@ export const initialScenarios: IEntityScenario[] = [
 		id: "scenario-1",
 		name: "业务场景 1",
 		description: "默认成功流程",
-		caseBindings: {
-			login: "login-default",
-			list: "list-default",
-			"billing-query": "billing-default",
-		},
 	},
 	{
 		id: "scenario-2",
 		name: "业务场景 2",
 		description: "异常与带数据流程",
-		caseBindings: {
-			login: "login-error",
-			list: "list-seeded",
-			"billing-query": "billing-default",
-		},
+	},
+];
+
+export const initialScenarioRouteCaseRelations: ScenarioRouteCaseRelation[] = [
+	{ scenarioId: "scenario-1", routeId: "login", caseId: "login-default" },
+	{ scenarioId: "scenario-1", routeId: "list", caseId: "list-default" },
+	{
+		scenarioId: "scenario-1",
+		routeId: "billing-query",
+		caseId: "billing-default",
+	},
+	{ scenarioId: "scenario-2", routeId: "login", caseId: "login-error" },
+	{ scenarioId: "scenario-2", routeId: "list", caseId: "list-seeded" },
+	{
+		scenarioId: "scenario-2",
+		routeId: "billing-query",
+		caseId: "billing-default",
 	},
 ];
 

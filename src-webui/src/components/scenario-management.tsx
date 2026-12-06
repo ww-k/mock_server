@@ -7,7 +7,6 @@ import {
 	DialogTitle,
 } from "@ui-sdk/react/dialog";
 import { Input } from "@ui-sdk/react/input";
-import { Textarea } from "@ui-sdk/react/textarea";
 import {
 	Select,
 	SelectContent,
@@ -15,26 +14,32 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@ui-sdk/react/select";
+import { Textarea } from "@ui-sdk/react/textarea";
 import { useState } from "react";
 
-import type { IEntityCase, IEntityRoute, IEntityScenario } from "../mock-data";
+import type {
+	IEntityCase,
+	IEntityRoute,
+	IEntityScenario,
+	ScenarioRouteCaseRelation,
+} from "../mock-data";
 
 export function ScenarioManagement({
 	scenarios,
-	activeScenarioId,
 	onActivate,
-	onDeactivate,
 	onScenariosChange,
 	routes,
 	cases,
+	relations,
+	onRelationsChange,
 }: {
 	scenarios: IEntityScenario[];
-	activeScenarioId: string | null;
 	onActivate: (scenario: IEntityScenario) => void;
-	onDeactivate: () => void;
 	onScenariosChange: (scenarios: IEntityScenario[]) => void;
 	routes: IEntityRoute[];
 	cases: IEntityCase[];
+	relations: ScenarioRouteCaseRelation[];
+	onRelationsChange: (relations: ScenarioRouteCaseRelation[]) => void;
 }) {
 	const [editing, setEditing] = useState<IEntityScenario | null>(null);
 	const [bindingScenario, setBindingScenario] =
@@ -43,9 +48,9 @@ export function ScenarioManagement({
 		onScenariosChange(
 			scenario.id === "new"
 				? [
-					...scenarios,
-					{ ...scenario, id: `scenario-${scenarios.length + 1}` },
-				]
+						...scenarios,
+						{ ...scenario, id: `scenario-${scenarios.length + 1}` },
+					]
 				: scenarios.map((item) => (item.id === scenario.id ? scenario : item)),
 		);
 		setEditing(null);
@@ -60,7 +65,6 @@ export function ScenarioManagement({
 							id: "new",
 							name: "",
 							description: "",
-							caseBindings: {},
 						})
 					}
 				>
@@ -73,7 +77,6 @@ export function ScenarioManagement({
 						<tr>
 							<th>场景名称</th>
 							<th>描述</th>
-							<th>关联接口</th>
 							<th aria-label="操作" />
 						</tr>
 					</thead>
@@ -84,7 +87,6 @@ export function ScenarioManagement({
 									<div className="route-name">{scenario.name}</div>
 								</td>
 								<td>{scenario.description || "未填写描述"}</td>
-								<td>{Object.keys(scenario.caseBindings).length} 个接口</td>
 								<td>
 									<div className="row-actions">
 										<button type="button" onClick={() => onActivate(scenario)}>
@@ -102,11 +104,16 @@ export function ScenarioManagement({
 										<button
 											type="button"
 											className="danger"
-											onClick={() =>
+											onClick={() => {
 												onScenariosChange(
 													scenarios.filter((item) => item.id !== scenario.id),
-												)
-											}
+												);
+												onRelationsChange(
+													relations.filter(
+														(relation) => relation.scenarioId !== scenario.id,
+													),
+												);
+											}}
 										>
 											删除
 										</button>
@@ -129,27 +136,18 @@ export function ScenarioManagement({
 					scenario={bindingScenario}
 					routes={routes}
 					cases={cases}
+					relations={relations}
 					onClose={() => setBindingScenario(null)}
-					onSave={(caseBindings) => {
-						onScenariosChange(
-							scenarios.map((item) =>
-								item.id === bindingScenario.id
-									? { ...item, caseBindings }
-									: item,
+					onSave={(scenarioRelations) => {
+						onRelationsChange([
+							...relations.filter(
+								(relation) => relation.scenarioId !== bindingScenario.id,
 							),
-						);
+							...scenarioRelations,
+						]);
 						setBindingScenario(null);
 					}}
 				/>
-			)}
-			{activeScenarioId && (
-				<button
-					type="button"
-					className="scenario-deactivate"
-					onClick={onDeactivate}
-				>
-					停用当前场景
-				</button>
 			)}
 		</section>
 	);
@@ -207,28 +205,28 @@ function ScenarioDialog({
 	);
 }
 
-type BindingRow = { id: string; routeId: string; caseId: string };
+type BindingRow = ScenarioRouteCaseRelation & { id: string };
 let bindingRowSequence = 0;
 
 function ScenarioBindingsDialog({
 	scenario,
 	routes,
 	cases,
+	relations,
 	onClose,
 	onSave,
 }: {
 	scenario: IEntityScenario;
 	routes: IEntityRoute[];
 	cases: IEntityCase[];
+	relations: ScenarioRouteCaseRelation[];
 	onClose: () => void;
-	onSave: (caseBindings: Record<string, string>) => void;
+	onSave: (relations: ScenarioRouteCaseRelation[]) => void;
 }) {
 	const [rows, setRows] = useState<BindingRow[]>(() =>
-		Object.entries(scenario.caseBindings).map(([routeId, caseId]) => ({
-			id: routeId,
-			routeId,
-			caseId,
-		})),
+		relations
+			.filter((relation) => relation.scenarioId === scenario.id)
+			.map((relation) => ({ ...relation, id: relation.routeId })),
 	);
 	const updateRow = (index: number, update: Partial<BindingRow>) =>
 		setRows((items) =>
@@ -237,29 +235,30 @@ function ScenarioBindingsDialog({
 			),
 		);
 	const save = () => {
-		const caseBindings = rows.reduce<Record<string, string>>(
-			(bindings, row) => {
-				if (row.routeId && row.caseId) bindings[row.routeId] = row.caseId;
-				return bindings;
-			},
-			{},
+		onSave(
+			rows
+				.filter((row) => row.routeId && row.caseId)
+				.map(({ id: _id, ...relation }) => ({
+					...relation,
+					scenarioId: scenario.id,
+				})),
 		);
-		onSave(caseBindings);
 	};
 	return (
 		<Dialog open onOpenChange={(open) => !open && onClose()}>
 			<DialogBackdrop />
 			<DialogContent className="edit-dialog scenario-bindings-dialog">
 				<DialogTitle>关联接口用例</DialogTitle>
-				<div className="dialog-form binding-form">
-					<div className="binding-toolbar">
+				<div className="binding-form">
+					<div className="section-heading">
 						<Button
-							className="secondary-button"
+							className="primary-button"
 							onClick={() =>
 								setRows((items) => [
 									...items,
 									{
 										id: `new-${++bindingRowSequence}`,
+										scenarioId: scenario.id,
 										routeId: "",
 										caseId: "",
 									},
@@ -269,7 +268,7 @@ function ScenarioBindingsDialog({
 							＋ 添加接口用例
 						</Button>
 					</div>
-					<div className="table-wrap binding-table-wrap">
+					<div className="table-wrap">
 						<table>
 							<thead>
 								<tr>
@@ -330,19 +329,21 @@ function ScenarioBindingsDialog({
 												</Select>
 											</td>
 											<td>
-												<button
-													type="button"
-													className="danger"
-													onClick={() =>
-														setRows((items) =>
-															items.filter(
-																(_, itemIndex) => itemIndex !== index,
-															),
-														)
-													}
-												>
-													删除
-												</button>
+												<div className="row-actions">
+													<button
+														type="button"
+														className="danger"
+														onClick={() =>
+															setRows((items) =>
+																items.filter(
+																	(_, itemIndex) => itemIndex !== index,
+																),
+															)
+														}
+													>
+														删除
+													</button>
+												</div>
 											</td>
 										</tr>
 									);
