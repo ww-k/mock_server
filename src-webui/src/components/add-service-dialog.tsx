@@ -66,7 +66,7 @@ export function AddServiceDialog({
 					</div>
 				</div>
 				<div className="dialog-actions">
-					<DialogClose className="secondary-button">取消</DialogClose>
+					<DialogClose>取消</DialogClose>
 					<DialogClose
 						className="primary-button"
 						onClick={() => {

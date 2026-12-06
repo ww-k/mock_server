@@ -136,7 +136,7 @@ function RouteForm({
 				/>
 			</div>
 			<div className="dialog-actions">
-				<DialogClose className="secondary-button">取消</DialogClose>
+				<DialogClose>取消</DialogClose>
 				<Button className="primary-button" onClick={() => onSave(draft)}>
 					保存配置
 				</Button>

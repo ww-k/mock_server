@@ -91,7 +91,7 @@ function CasePicker({
 				</Combobox>
 			</div>
 			<div className="dialog-actions">
-				<DialogClose className="secondary-button">取消</DialogClose>
+				<DialogClose>取消</DialogClose>
 				<Button className="primary-button" onClick={() => onApply(selected)}>
 					保存设置
 				</Button>

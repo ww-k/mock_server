@@ -43,9 +43,9 @@ export function ScenarioManagement({
 		onScenariosChange(
 			scenario.id === "new"
 				? [
-						...scenarios,
-						{ ...scenario, id: `scenario-${scenarios.length + 1}` },
-					]
+					...scenarios,
+					{ ...scenario, id: `scenario-${scenarios.length + 1}` },
+				]
 				: scenarios.map((item) => (item.id === scenario.id ? scenario : item)),
 		);
 		setEditing(null);
@@ -193,7 +193,7 @@ function ScenarioDialog({
 						/>
 					</div>
 					<div className="dialog-actions">
-						<DialogClose className="secondary-button">取消</DialogClose>
+						<DialogClose>取消</DialogClose>
 						<Button className="primary-button" onClick={() => onSave(draft)}>
 							保存场景
 						</Button>
@@ -359,7 +359,7 @@ function ScenarioBindingsDialog({
 					</div>
 				</div>
 				<div className="dialog-actions">
-					<DialogClose className="secondary-button">取消</DialogClose>
+					<DialogClose>取消</DialogClose>
 					<Button className="primary-button" onClick={save}>
 						保存关联
 					</Button>
