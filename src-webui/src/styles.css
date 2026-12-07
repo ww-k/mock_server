@@ -101,6 +101,9 @@ p {
 	padding-bottom: 25px;
 }
 .primary-button {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
 	font-size: 13px;
 	cursor: pointer;
 	background: var(--ui-primary);
@@ -111,6 +114,15 @@ p {
 }
 .primary-button:hover {
 	background: var(--ui-foreground);
+}
+.button-icon,
+.search-icon {
+	width: 16px;
+	height: 16px;
+	flex: 0 0 16px;
+}
+.search-icon {
+	color: var(--ui-muted-foreground);
 }
 .filter-bar {
 	display: flex;

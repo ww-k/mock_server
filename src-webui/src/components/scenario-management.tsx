@@ -15,6 +15,7 @@ import {
 	SelectValue,
 } from "@ui-sdk/react/select";
 import { Textarea } from "@ui-sdk/react/textarea";
+import { Plus } from "lucide-react";
 import { useState } from "react";
 
 import type {
@@ -68,7 +69,8 @@ export function ScenarioManagement({
 						})
 					}
 				>
-					＋ 新增场景
+					<Plus className="button-icon" aria-hidden="true" />
+					新增场景
 				</Button>
 			</div>
 			<div className="table-wrap">

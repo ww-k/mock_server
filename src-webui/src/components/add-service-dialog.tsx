@@ -7,6 +7,7 @@ import {
 	DialogTrigger,
 } from "@ui-sdk/react/dialog";
 import { Input } from "@ui-sdk/react/input";
+import { Plus } from "lucide-react";
 import { useState } from "react";
 
 import type { IEntityService } from "../mock-data";
@@ -14,7 +15,7 @@ import type { IEntityService } from "../mock-data";
 export function AddServiceDialog({
 	onAdd,
 	service,
-	triggerLabel = "＋ 新增服务",
+	triggerLabel = "新增服务",
 	onClose,
 }: {
 	onAdd: (service: IEntityService) => void;
@@ -31,7 +32,10 @@ export function AddServiceDialog({
 			onOpenChange={(open) => service && !open && onClose?.()}
 		>
 			{!service && (
-				<DialogTrigger className="primary-button">{triggerLabel}</DialogTrigger>
+				<DialogTrigger className="primary-button">
+					<Plus className="button-icon" aria-hidden="true" />
+					{triggerLabel}
+				</DialogTrigger>
 			)}
 			<DialogBackdrop />
 			<DialogContent className="edit-dialog">

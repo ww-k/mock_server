@@ -1,4 +1,5 @@
 import { Button } from "@ui-sdk/react/button";
+import { Plus } from "lucide-react";
 import { useState } from "react";
 
 import { emptyCase } from "../mock-data";
@@ -69,7 +70,8 @@ export function CaseManagement({
 						className="primary-button"
 						onClick={() => setEditing(emptyCase(routes[0]?.id ?? ""))}
 					>
-						＋ 新增用例
+						<Plus className="button-icon" aria-hidden="true" />
+						新增用例
 					</Button>
 				</div>
 				<div className="table-wrap">

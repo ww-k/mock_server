@@ -8,6 +8,7 @@ import {
 	SelectValue,
 } from "@ui-sdk/react/select";
 import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
+import { Plus, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { CasePickerDialog } from "./case-picker-dialog";
@@ -95,7 +96,8 @@ export function RouteManagement({
 							})
 						}
 					>
-						＋ 新增接口
+						<Plus className="button-icon" aria-hidden="true" />
+						新增接口
 					</Button>
 				</div>
 				<div className="filter-bar">
@@ -131,7 +133,7 @@ export function RouteManagement({
 						]}
 					/>
 					<div className="search-field">
-						<span>⌕</span>
+						<Search className="search-icon" aria-hidden="true" />
 						<Input
 							aria-label="搜索接口名称或路径"
 							placeholder="搜索接口名称或路径"
