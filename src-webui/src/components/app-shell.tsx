@@ -1,3 +1,5 @@
+import { ArrowUpRight, TestTube, Webhook, Workflow } from "lucide-react";
+
 import type { ReactNode } from "react";
 
 export type Page = "routes" | "services" | "scenarios" | "cases";
@@ -24,28 +26,32 @@ export function AppShell({ page, onPageChange, children }: AppShellProps) {
 						className={page === "routes" ? "nav-item active" : "nav-item"}
 						onClick={() => onPageChange("routes")}
 					>
-						<span className="nav-icon">⌘</span>Mock 接口
+						<Webhook className="nav-icon" aria-hidden="true" />
+						Mock 接口
 					</button>
 					<button
 						type="button"
 						className={page === "cases" ? "nav-item active" : "nav-item"}
 						onClick={() => onPageChange("cases")}
 					>
-						<span className="nav-icon">◈</span>Mock 用例
+						<TestTube className="nav-icon" aria-hidden="true" />
+						Mock 用例
 					</button>
 					<button
 						type="button"
 						className={page === "services" ? "nav-item active" : "nav-item"}
 						onClick={() => onPageChange("services")}
 					>
-						<span className="nav-icon">↗</span>代理服务
+						<ArrowUpRight className="nav-icon" aria-hidden="true" />
+						代理服务
 					</button>
 					<button
 						type="button"
 						className={page === "scenarios" ? "nav-item active" : "nav-item"}
 						onClick={() => onPageChange("scenarios")}
 					>
-						<span className="nav-icon">◇</span>业务场景
+						<Workflow className="nav-icon" aria-hidden="true" />
+						业务场景
 					</button>
 				</nav>
 			</aside>
