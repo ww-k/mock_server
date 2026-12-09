@@ -1,15 +1,5 @@
 import { Button } from "@ui-sdk/react/button";
 import {
-	Combobox,
-	ComboboxContent,
-	ComboboxEmpty,
-	ComboboxInput,
-	ComboboxItem,
-	ComboboxItemIndicator,
-	ComboboxLabel,
-	ComboboxList,
-} from "@ui-sdk/react/combobox";
-import {
 	Dialog,
 	DialogBackdrop,
 	DialogClose,
@@ -21,20 +11,19 @@ import { Textarea } from "@ui-sdk/react/textarea";
 import { useState } from "react";
 
 import type { IEntityCase, IEntityRoute } from "../mock-data";
+import { RoutePicker } from "./route-picker";
 
-type RouteDialogProps = {
-	route: IEntityCase | null;
-	routes?: IEntityRoute[];
-	onClose: () => void;
-	onSave: (route: IEntityCase) => void;
-};
-
-export function RouteDialog({
+export function CaseEditDialog({
 	route,
 	routes = [],
 	onClose,
 	onSave,
-}: RouteDialogProps) {
+}: {
+	route: IEntityCase | null;
+	routes?: IEntityRoute[];
+	onClose: () => void;
+	onSave: (route: IEntityCase) => void;
+}) {
 	if (!route) return null;
 	return (
 		<Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -67,35 +56,14 @@ function RouteForm({
 	});
 	const updateBindings = (value: string[]) =>
 		setDraft({ ...draft, routeIds: value, routeId: value[0] ?? "" });
-	const routeLabel = (value: string) =>
-		routes.find((item) => item.id === value)?.name ?? value;
 	return (
 		<div className="dialog-form">
 			<div className="form-field">
-				<Combobox
-					multiple
+				<RoutePicker
+					routes={routes}
 					value={draft.routeIds}
 					onValueChange={updateBindings}
-					itemToLabel={routeLabel}
-				>
-					<ComboboxLabel>绑定接口（可选，可多选）</ComboboxLabel>
-					<ComboboxInput aria-label="绑定接口" placeholder="搜索并选择接口" />
-					<ComboboxContent>
-						<ComboboxEmpty>没有匹配的接口</ComboboxEmpty>
-						<ComboboxList>
-							{routes.map((item) => (
-								<ComboboxItem
-									key={item.id}
-									value={item.id}
-									label={`${item.name}（${item.method} ${item.path}）`}
-								>
-									{item.name}（{item.method} {item.path}）
-									<ComboboxItemIndicator />
-								</ComboboxItem>
-							))}
-						</ComboboxList>
-					</ComboboxContent>
-				</Combobox>
+				/>
 			</div>
 			<div className="form-field">
 				用例名称

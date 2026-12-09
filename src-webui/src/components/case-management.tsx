@@ -3,7 +3,7 @@ import { Plus } from "lucide-react";
 import { useState } from "react";
 
 import { emptyCase } from "../mock-data";
-import { RouteDialog } from "./route-dialog";
+import { CaseEditDialog } from "./case-edit-dialog";
 
 import type { IEntityCase, IEntityRoute } from "../mock-data";
 
@@ -133,7 +133,7 @@ export function CaseManagement({
 					</table>
 				</div>
 			</section>
-			<RouteDialog
+			<CaseEditDialog
 				route={editing}
 				routes={routes}
 				onClose={() => setEditing(null)}

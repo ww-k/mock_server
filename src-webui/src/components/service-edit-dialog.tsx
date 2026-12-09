@@ -12,7 +12,7 @@ import { useState } from "react";
 
 import type { IEntityService } from "../mock-data";
 
-export function AddServiceDialog({
+export function ServiceEditDialog({
 	onAdd,
 	service,
 	triggerLabel = "新增服务",

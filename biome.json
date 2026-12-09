@@ -1,5 +1,5 @@
 {
-	"$schema": "./src-client/node_modules/@biomejs/biome/configuration_schema.json",
+	"$schema": "./src-webui/node_modules/@biomejs/biome/configuration_schema.json",
 	"assist": {
 		"actions": {
 			"source": {

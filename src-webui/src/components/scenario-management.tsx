@@ -7,13 +7,6 @@ import {
 	DialogTitle,
 } from "@ui-sdk/react/dialog";
 import { Input } from "@ui-sdk/react/input";
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@ui-sdk/react/select";
 import { Textarea } from "@ui-sdk/react/textarea";
 import { Plus } from "lucide-react";
 import { useState } from "react";
@@ -24,6 +17,8 @@ import type {
 	IEntityScenario,
 	ScenarioRouteCaseRelation,
 } from "../mock-data";
+import { CasePicker } from "./case-picker";
+import { RoutePicker } from "./route-picker";
 
 export function ScenarioManagement({
 	scenarios,
@@ -287,48 +282,26 @@ function ScenarioBindingsDialog({
 									return (
 										<tr key={row.id}>
 											<td>
-												<Select
-													value={row.routeId || null}
-													onValueChange={(routeId) =>
+												<RoutePicker
+													routes={routes}
+													value={row.routeId ? [row.routeId] : []}
+													onValueChange={(routeIds) =>
 														updateRow(index, {
-															routeId: routeId ?? "",
+															routeId: routeIds[0] ?? "",
 															caseId: "",
 														})
 													}
-													placeholder="请选择接口"
-												>
-													<SelectTrigger aria-label="接口">
-														<SelectValue />
-													</SelectTrigger>
-													<SelectContent>
-														{routes.map((route) => (
-															<SelectItem key={route.id} value={route.id}>
-																{route.name}
-															</SelectItem>
-														))}
-													</SelectContent>
-												</Select>
+												/>
 											</td>
 											<td>
-												<Select
+												<CasePicker
+													cases={availableCases}
 													value={row.caseId || null}
 													onValueChange={(caseId) =>
 														updateRow(index, { caseId: caseId ?? "" })
 													}
-													placeholder="请选择用例"
 													disabled={!row.routeId}
-												>
-													<SelectTrigger aria-label="用例">
-														<SelectValue />
-													</SelectTrigger>
-													<SelectContent>
-														{availableCases.map((mockCase) => (
-															<SelectItem key={mockCase.id} value={mockCase.id}>
-																{mockCase.name}
-															</SelectItem>
-														))}
-													</SelectContent>
-												</Select>
+												/>
 											</td>
 											<td>
 												<div className="row-actions">

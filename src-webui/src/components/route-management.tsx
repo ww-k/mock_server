@@ -11,10 +11,10 @@ import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
 import { Plus, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 
-import { CasePickerDialog } from "./case-picker-dialog";
 import { RouteEditorDialog } from "./route-editor-dialog";
 
 import type { IEntityCase, IEntityRoute, IEntityService } from "../mock-data";
+import { RouteSetCaseDialog } from "./route-setc-case-dialog";
 
 export function RouteManagement({
 	services,
@@ -233,7 +233,7 @@ export function RouteManagement({
 				onClose={() => setEditingRoute(null)}
 				onSave={saveRoute}
 			/>
-			<CasePickerDialog
+			<RouteSetCaseDialog
 				route={settingRoute}
 				cases={cases}
 				onClose={() => setSettingRoute(null)}

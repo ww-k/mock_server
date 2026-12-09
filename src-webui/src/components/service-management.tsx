@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { AddServiceDialog } from "./add-service-dialog";
+import { ServiceEditDialog } from "./service-edit-dialog";
 
 import type { IEntityService } from "../mock-data";
 
@@ -21,7 +21,7 @@ export function ServiceManagement({
 	return (
 		<section className="content-section">
 			<div className="section-heading">
-				<AddServiceDialog onAdd={onAdd} />
+				<ServiceEditDialog onAdd={onAdd} />
 			</div>
 			<div className="table-wrap">
 				<table>
@@ -65,7 +65,7 @@ export function ServiceManagement({
 				</table>
 			</div>
 			{editing && (
-				<AddServiceDialog
+				<ServiceEditDialog
 					service={editing}
 					triggerLabel="编辑服务"
 					onAdd={save}

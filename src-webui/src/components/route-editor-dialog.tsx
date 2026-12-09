@@ -17,6 +17,7 @@ import {
 import { useState } from "react";
 
 import type { IEntityRoute, IEntityService } from "../mock-data";
+import { ServicePicker } from "./service-picker";
 
 export function RouteEditorDialog({
 	route,
@@ -68,23 +69,13 @@ function RouteForm({
 			</div>
 			<div className="form-field">
 				所属服务
-				<Select
+				<ServicePicker
+					services={services}
 					value={draft.service}
 					onValueChange={(service) =>
 						service && setDraft({ ...draft, service })
 					}
-				>
-					<SelectTrigger aria-label="所属服务">
-						<SelectValue />
-					</SelectTrigger>
-					<SelectContent>
-						{services.map((service) => (
-							<SelectItem key={service.id} value={service.id}>
-								{service.name}
-							</SelectItem>
-						))}
-					</SelectContent>
-				</Select>
+				/>
 			</div>
 			<div className="form-field">
 				请求方法
