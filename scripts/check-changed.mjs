@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -70,37 +70,23 @@ if (typeScriptFiles.length === 0) {
 	process.exit();
 }
 
-const tsconfigPath = path.join(packageRoot, ".tsconfig.check-changed.json");
-const tsconfig = {
-	extends: "./tsconfig.json",
-	include: [
-		...typeScriptFiles.map((file) => path.relative(packageRoot, file)),
-		"src/env.d.ts",
-		"src/assets.d.ts",
-	],
-};
-writeFileSync(tsconfigPath, `${JSON.stringify(tsconfig, null, 2)}\n`);
+const tsconfigPath = path.join(packageRoot, "tsconfig.json");
+const tscBin = path.join(
+	packageRoot,
+	"node_modules",
+	"typescript",
+	"bin",
+	"tsc",
+);
+const tscResult = spawnSync(
+	process.execPath,
+	[tscBin, "--noEmit", "--project", tsconfigPath, "--pretty", "false"],
+	{ cwd: packageRoot, stdio: "inherit" },
+);
 
-try {
-	const tscBin = path.join(
-		packageRoot,
-		"node_modules",
-		"typescript",
-		"bin",
-		"tsc",
-	);
-	const tscResult = spawnSync(
-		process.execPath,
-		[tscBin, "--project", tsconfigPath, "--pretty", "false"],
-		{ cwd: packageRoot, stdio: "inherit" },
-	);
-
-	if (tscResult.error) {
-		console.error(tscResult.error.message);
-		process.exitCode = Math.max(biomeStatus, 1);
-	} else {
-		process.exitCode = Math.max(biomeStatus, tscResult.status ?? 1);
-	}
-} finally {
-	rmSync(tsconfigPath, { force: true });
+if (tscResult.error) {
+	console.error(tscResult.error.message);
+	process.exitCode = Math.max(biomeStatus, 1);
+} else {
+	process.exitCode = Math.max(biomeStatus, tscResult.status ?? 1);
 }
