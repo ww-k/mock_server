@@ -6,8 +6,9 @@ import {
 	DialogTitle,
 } from "@ui-sdk/react/dialog";
 
-import type { IEntityCase, IEntityRoute } from "../mock-data";
 import { CasePicker } from "./case-picker";
+
+import type { IEntityCase, IEntityRoute } from "../mock-data";
 
 export function RouteSetCaseDialog({
 	route,
@@ -29,7 +30,9 @@ export function RouteSetCaseDialog({
 			<DialogBackdrop />
 			<DialogContent className="edit-dialog">
 				<DialogTitle>设置接口用例</DialogTitle>
+				用例
 				<CasePicker
+					ariaLabel="用例"
 					cases={routeCases}
 					value={route.activeCaseId ?? null}
 					onValueChange={onApply}

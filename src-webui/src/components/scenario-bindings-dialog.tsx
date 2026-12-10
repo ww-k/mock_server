@@ -131,6 +131,7 @@ function BindingsForm({
 									<tr key={row.id}>
 										<td>
 											<RoutePicker
+												ariaLabel="接口"
 												routes={routes}
 												value={row.routeId ? [row.routeId] : []}
 												onValueChange={(routeIds) =>
@@ -143,6 +144,7 @@ function BindingsForm({
 										</td>
 										<td>
 											<CasePicker
+												ariaLabel="用例"
 												cases={availableCases}
 												value={row.caseId || null}
 												onValueChange={(caseId) =>

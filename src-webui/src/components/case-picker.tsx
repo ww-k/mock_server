@@ -5,18 +5,20 @@ import {
 	ComboboxInput,
 	ComboboxItem,
 	ComboboxItemIndicator,
-	ComboboxLabel,
 	ComboboxList,
 } from "@ui-sdk/react/combobox";
+
 import type { IEntityCase } from "../mock-data";
 
 export function CasePicker({
 	cases,
 	value,
 	onValueChange,
+	ariaLabel,
 	disabled = false,
 }: {
 	cases: IEntityCase[];
+	ariaLabel: string;
 	value: string | null;
 	onValueChange: (value: string | null) => void;
 	disabled?: boolean;
@@ -30,8 +32,7 @@ export function CasePicker({
 			}
 			disabled={disabled}
 		>
-			<ComboboxLabel>Mock 用例</ComboboxLabel>
-			<ComboboxInput aria-label="Mock 用例" placeholder="搜索并选择用例" />
+			<ComboboxInput aria-label={ariaLabel} placeholder="搜索并选择用例" />
 			<ComboboxContent>
 				<ComboboxEmpty>该接口暂无匹配用例</ComboboxEmpty>
 				<ComboboxList>

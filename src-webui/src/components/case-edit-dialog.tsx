@@ -10,8 +10,9 @@ import { Input } from "@ui-sdk/react/input";
 import { Textarea } from "@ui-sdk/react/textarea";
 import { useState } from "react";
 
-import type { IEntityCase, IEntityRoute } from "../mock-data";
 import { RoutePicker } from "./route-picker";
+
+import type { IEntityCase, IEntityRoute } from "../mock-data";
 
 export function CaseEditDialog({
 	route,
@@ -59,7 +60,9 @@ function RouteForm({
 	return (
 		<div className="dialog-form">
 			<div className="form-field">
+				绑定接口
 				<RoutePicker
+					ariaLabel="绑定接口"
 					routes={routes}
 					value={draft.routeIds}
 					onValueChange={updateBindings}

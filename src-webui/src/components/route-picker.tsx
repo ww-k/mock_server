@@ -5,7 +5,6 @@ import {
 	ComboboxInput,
 	ComboboxItem,
 	ComboboxItemIndicator,
-	ComboboxLabel,
 	ComboboxList,
 } from "@ui-sdk/react/combobox";
 
@@ -15,8 +14,10 @@ export function RoutePicker({
 	routes,
 	value,
 	onValueChange,
+	ariaLabel,
 }: {
 	routes: IEntityRoute[];
+	ariaLabel: string;
 	value: string[];
 	onValueChange: (value: string[]) => void;
 }) {
@@ -29,8 +30,7 @@ export function RoutePicker({
 				routes.find((route) => route.id === routeId)?.name ?? ""
 			}
 		>
-			<ComboboxLabel>绑定接口</ComboboxLabel>
-			<ComboboxInput aria-label="绑定接口" placeholder="搜索并选择接口" />
+			<ComboboxInput aria-label={ariaLabel} placeholder="搜索并选择接口" />
 			<ComboboxContent>
 				<ComboboxEmpty>没有匹配的接口</ComboboxEmpty>
 				<ComboboxList>
