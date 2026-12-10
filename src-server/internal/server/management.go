@@ -81,6 +81,10 @@ func createService(state *store) gin.HandlerFunc {
 			fail(c, err)
 			return
 		}
+		if err := state.refreshService(item.ID); err != nil {
+			fail(c, err)
+			return
+		}
 		c.JSON(201, item)
 	}
 }
@@ -106,6 +110,10 @@ func updateService(state *store) gin.HandlerFunc {
 		}
 		if result.RowsAffected == 0 {
 			missing(c)
+			return
+		}
+		if err := state.refreshService(id); err != nil {
+			fail(c, err)
 			return
 		}
 		c.JSON(200, item)
@@ -143,6 +151,7 @@ func deleteService(state *store) gin.HandlerFunc {
 			fail(c, err)
 			return
 		}
+		state.dropService(id)
 		c.Status(204)
 	}
 }
@@ -188,6 +197,10 @@ func createRoute(state *store) gin.HandlerFunc {
 			fail(c, err)
 			return
 		}
+		if err := state.refreshRoute(item.ID); err != nil {
+			fail(c, err)
+			return
+		}
 		c.JSON(201, item)
 	}
 }
@@ -217,6 +230,10 @@ func updateRoute(state *store) gin.HandlerFunc {
 			missing(c)
 			return
 		}
+		if err := state.refreshRoute(id); err != nil {
+			fail(c, err)
+			return
+		}
 		c.JSON(200, item)
 	}
 }
@@ -239,6 +256,7 @@ func deleteRoute(state *store) gin.HandlerFunc {
 			fail(c, err)
 			return
 		}
+		state.dropRoute(id)
 		c.Status(204)
 	}
 }
@@ -278,6 +296,10 @@ func createCase(state *store) gin.HandlerFunc {
 			fail(c, err)
 			return
 		}
+		if err := state.refreshRoute(item.RouteID); err != nil {
+			fail(c, err)
+			return
+		}
 		c.JSON(201, item)
 	}
 }
@@ -309,6 +331,11 @@ func updateCase(state *store) gin.HandlerFunc {
 			return
 		}
 		item.ID = c.Param("id")
+		affectedRoutes, err := state.routesUsingCase(item.ID)
+		if err != nil {
+			fail(c, err)
+			return
+		}
 		result := state.db.Model(&Case{}).Where("id = ?", item.ID).Updates(map[string]any{
 			"route_id": item.RouteID, "name": item.Name, "response_status": item.ResponseStatus,
 			"response_headers_json": item.ResponseHeadersJSON, "response_body": item.ResponseBody,
@@ -319,6 +346,10 @@ func updateCase(state *store) gin.HandlerFunc {
 		}
 		if result.RowsAffected == 0 {
 			missing(c)
+			return
+		}
+		if err := state.refreshRoutes(append(affectedRoutes, item.RouteID)); err != nil {
+			fail(c, err)
 			return
 		}
 		c.JSON(200, item)
@@ -335,8 +366,17 @@ func deleteCase(state *store) gin.HandlerFunc {
 			missing(c)
 			return
 		}
+		affectedRoutes, err := state.routesUsingCase(id)
+		if err != nil {
+			fail(c, err)
+			return
+		}
 		state.db.Model(&Route{}).Where("active_case_id = ?", id).Update("active_case_id", "")
 		if err := state.db.Where("case_id = ?", id).Delete(&ScenarioBinding{}).Error; err != nil {
+			fail(c, err)
+			return
+		}
+		if err := state.refreshRoutes(affectedRoutes); err != nil {
 			fail(c, err)
 			return
 		}
@@ -506,6 +546,10 @@ func activateScenario(state *store) gin.HandlerFunc {
 			return nil
 		})
 		if err != nil {
+			fail(c, err)
+			return
+		}
+		if err := state.reload(); err != nil {
 			fail(c, err)
 			return
 		}

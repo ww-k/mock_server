@@ -1,7 +1,6 @@
 package server
 
 import (
-	"fmt"
 	"io"
 	"net"
 	"net/http"
@@ -14,69 +13,88 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// sharedTransport pools upstream connections for all services. Building a
+// Transport per request, as before, disables keep-alive and leaves idle
+// connections to be collected.
+var sharedTransport = &http.Transport{
+	Proxy:                 http.ProxyFromEnvironment,
+	DialContext:           (&net.Dialer{Timeout: 10 * time.Second}).DialContext,
+	MaxIdleConns:          100,
+	MaxIdleConnsPerHost:   32,
+	IdleConnTimeout:       90 * time.Second,
+	TLSHandshakeTimeout:   10 * time.Second,
+	ExpectContinueTimeout: time.Second,
+	ResponseHeaderTimeout: 30 * time.Second,
+	ForceAttemptHTTP2:     true,
+}
+
+// proxyRequest serves a mock from the in-memory route table or forwards the
+// request to the service's upstream. It returns false when the first path
+// segment is not a known service code, so the static fallback applies.
 func proxyRequest(c *gin.Context, state *store) bool {
 	request := c.Request
-	parts := strings.Split(strings.TrimPrefix(request.URL.Path, "/"), "/")
-	if len(parts) < 2 {
+	code, remainder, ok := splitServicePath(request.URL.Path)
+	if !ok {
 		return false
 	}
+	code = strings.ToLower(code)
 
-	var service Service
-	if err := state.db.Where("LOWER(code) = LOWER(?)", parts[0]).First(&service).Error; err != nil {
-		return false
-	}
-	remainder := "/" + strings.Join(parts[1:], "/")
-
-	var routes []Route
-	if err := state.db.Where("service_id = ? AND enabled = ? AND method = ?", service.ID, true, strings.ToUpper(request.Method)).Find(&routes).Error; err != nil {
-		c.JSON(502, gin.H{"error": "failed to load mock routes"})
-		return true
-	}
-	for _, route := range routes {
-		parsed, err := url.Parse(route.Path)
-		if err != nil || parsed.Path != remainder || (parsed.RawQuery != "" && parsed.RawQuery != request.URL.RawQuery) || route.ActiveCaseID == "" {
-			continue
-		}
-		var mock Case
-		if err := state.db.Where("id = ? AND route_id = ?", route.ActiveCaseID, route.ID).First(&mock).Error; err != nil {
-			continue
-		}
-		hydrateCase(&mock)
-		for key, value := range mock.ResponseHeaders {
-			c.Header(key, value)
-		}
-		c.Status(mock.ResponseStatus)
-		_, _ = io.WriteString(c.Writer, mock.ResponseBody)
+	table := state.routes.Load()
+	key := routeKey{method: strings.ToUpper(request.Method), code: code, path: remainder}
+	if record := table.find(key, request.URL.RawQuery); record != nil {
+		writeMock(c, record.mock)
 		return true
 	}
 
-	forwardProxy(c, service.BaseURL, remainder)
+	service, ok := table.services[code]
+	if !ok {
+		return false
+	}
+	if service.proxy == nil {
+		c.JSON(502, gin.H{"error": "invalid upstream URL"})
+		return true
+	}
+	service.proxy.ServeHTTP(c.Writer, request)
 	return true
 }
 
-func forwardProxy(c *gin.Context, baseURL, remainder string) {
-	target, err := url.Parse(baseURL)
-	if err != nil {
-		c.JSON(502, gin.H{"error": "invalid upstream URL"})
-		return
+func writeMock(c *gin.Context, entry *mockEntry) {
+	for key, value := range entry.headers {
+		c.Header(key, value)
 	}
+	c.Status(entry.status)
+	_, _ = io.WriteString(c.Writer, entry.body)
+}
 
-	query := c.Request.URL.RawQuery
-	proxy := httputil.NewSingleHostReverseProxy(target)
-	proxy.Transport = &http.Transport{
-		Proxy:                 http.ProxyFromEnvironment,
-		DialContext:           (&net.Dialer{Timeout: 10 * time.Second}).DialContext,
-		ResponseHeaderTimeout: 30 * time.Second,
+// splitServicePath splits "/user/api/list" into the service code "user" and
+// the remainder "/api/list". Paths that only name a service ("/user") are
+// not proxied, matching the previous behaviour.
+func splitServicePath(requestPath string) (code, remainder string, ok bool) {
+	if len(requestPath) < 2 || requestPath[0] != '/' {
+		return "", "", false
 	}
+	index := strings.IndexByte(requestPath[1:], '/')
+	if index < 0 {
+		return "", "", false
+	}
+	return requestPath[1 : 1+index], requestPath[1+index:], true
+}
+
+// newReverseProxy builds the forwarding handler for one service. The request
+// path carries the service code as its first segment, which must be stripped
+// before joining with the upstream base path.
+func newReverseProxy(target *url.URL, transport http.RoundTripper) *httputil.ReverseProxy {
+	proxy := httputil.NewSingleHostReverseProxy(target)
+	proxy.Transport = transport
 	proxy.Director = func(request *http.Request) {
+		_, remainder, _ := splitServicePath(request.URL.Path)
 		request.URL.Scheme = target.Scheme
 		request.URL.Host = target.Host
 		request.URL.Path = path.Join("/", target.Path, remainder)
-		request.URL.RawQuery = query
 		request.Host = target.Host
 	}
 	proxy.ErrorHandler = func(writer http.ResponseWriter, _ *http.Request, requestErr error) {
-		http.Error(writer, fmt.Sprintf("upstream request failed: %v", requestErr), http.StatusBadGateway)
+		http.Error(writer, "upstream request failed: "+requestErr.Error(), http.StatusBadGateway)
 	}
-	proxy.ServeHTTP(c.Writer, c.Request)
+	return proxy
 }

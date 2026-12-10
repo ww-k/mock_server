@@ -49,7 +49,10 @@ type ScenarioBinding struct {
 	CaseID     string `json:"caseId"`
 }
 
-type store struct{ db *gorm.DB }
+type store struct {
+	db     *gorm.DB
+	routes routeIndex
+}
 
 func newStore(driver, dsn string) (*store, error) {
 	var dialector gorm.Dialector
@@ -71,7 +74,11 @@ func newStore(driver, dsn string) (*store, error) {
 	if err := db.AutoMigrate(&Service{}, &Route{}, &Case{}, &Scenario{}, &ScenarioBinding{}); err != nil {
 		return nil, fmt.Errorf("migrate database: %w", err)
 	}
-	return &store{db: db}, nil
+	state := &store{db: db}
+	if err := state.routes.build(db); err != nil {
+		return nil, fmt.Errorf("build route table: %w", err)
+	}
+	return state, nil
 }
 
 func ensureMySQLDatabase(dsn string) error {
