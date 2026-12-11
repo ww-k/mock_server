@@ -31,7 +31,6 @@ type Route struct {
 }
 type Case struct {
 	ID                  string            `json:"id" gorm:"primaryKey"`
-	RouteID             string            `json:"routeId" gorm:"index"`
 	Name                string            `json:"name"`
 	ResponseStatus      int               `json:"responseStatus"`
 	ResponseHeaders     map[string]string `json:"responseHeaders" gorm:"-"`
@@ -42,6 +41,13 @@ type Scenario struct {
 	ID          string `json:"id" gorm:"primaryKey"`
 	Name        string `json:"name"`
 	Description string `json:"description"`
+}
+
+// RouteCase is the many-to-many binding between a route and the cases it
+// may serve. routes.active_case_id must always point at a bound case.
+type RouteCase struct {
+	RouteID string `json:"routeId" gorm:"primaryKey;autoIncrement:false"`
+	CaseID  string `json:"caseId" gorm:"primaryKey;autoIncrement:false"`
 }
 type ScenarioBinding struct {
 	ScenarioID string `json:"scenarioId" gorm:"primaryKey;autoIncrement:false"`
@@ -71,7 +77,7 @@ func newStore(driver, dsn string) (*store, error) {
 	if err != nil {
 		return nil, fmt.Errorf("open database: %w", err)
 	}
-	if err := db.AutoMigrate(&Service{}, &Route{}, &Case{}, &Scenario{}, &ScenarioBinding{}); err != nil {
+	if err := db.AutoMigrate(&Service{}, &Route{}, &Case{}, &RouteCase{}, &Scenario{}, &ScenarioBinding{}); err != nil {
 		return nil, fmt.Errorf("migrate database: %w", err)
 	}
 	state := &store{db: db}

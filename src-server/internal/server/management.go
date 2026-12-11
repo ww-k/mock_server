@@ -34,6 +34,8 @@ func registerRouteRoutes(api *gin.RouterGroup, state *store) {
 	api.GET("/routes/:id", getByID[Route](state))
 	api.PUT("/routes/:id", updateRoute(state))
 	api.DELETE("/routes/:id", deleteRoute(state))
+	api.GET("/routes/:id/cases", listRouteCases(state))
+	api.PUT("/routes/:id/cases", replaceRouteCases(state))
 }
 
 func registerCaseRoutes(api *gin.RouterGroup, state *store) {
@@ -130,15 +132,16 @@ func deleteService(state *store) gin.HandlerFunc {
 			return
 		}
 		err := state.db.Transaction(func(tx *gorm.DB) error {
-			var routes []Route
-			if err := tx.Where("service_id = ?", id).Find(&routes).Error; err != nil {
+			// Cases are shared across routes, so only the bindings go away.
+			var routeIDs []string
+			if err := tx.Model(&Route{}).Where("service_id = ?", id).Pluck("id", &routeIDs).Error; err != nil {
 				return err
 			}
-			for _, route := range routes {
-				if err := tx.Where("route_id = ?", route.ID).Delete(&Case{}).Error; err != nil {
+			if len(routeIDs) > 0 {
+				if err := tx.Where("route_id IN ?", routeIDs).Delete(&RouteCase{}).Error; err != nil {
 					return err
 				}
-				if err := tx.Where("route_id = ?", route.ID).Delete(&ScenarioBinding{}).Error; err != nil {
+				if err := tx.Where("route_id IN ?", routeIDs).Delete(&ScenarioBinding{}).Error; err != nil {
 					return err
 				}
 			}
@@ -248,11 +251,14 @@ func deleteRoute(state *store) gin.HandlerFunc {
 			missing(c)
 			return
 		}
-		if err := state.db.Where("route_id = ?", id).Delete(&Case{}).Error; err != nil {
-			fail(c, err)
-			return
-		}
-		if err := state.db.Where("route_id = ?", id).Delete(&ScenarioBinding{}).Error; err != nil {
+		// Cases outlive their routes; only the bindings are removed.
+		err := state.db.Transaction(func(tx *gorm.DB) error {
+			if err := tx.Where("route_id = ?", id).Delete(&RouteCase{}).Error; err != nil {
+				return err
+			}
+			return tx.Where("route_id = ?", id).Delete(&ScenarioBinding{}).Error
+		})
+		if err != nil {
 			fail(c, err)
 			return
 		}
@@ -261,12 +267,108 @@ func deleteRoute(state *store) gin.HandlerFunc {
 	}
 }
 
+// listRouteCases returns the cases bound to a route.
+func listRouteCases(state *store) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		id := c.Param("id")
+		var count int64
+		state.db.Model(&Route{}).Where("id = ?", id).Count(&count)
+		if count == 0 {
+			missing(c)
+			return
+		}
+		var items []Case
+		if err := state.db.Joins("JOIN route_cases ON route_cases.case_id = cases.id").Where("route_cases.route_id = ?", id).Find(&items).Error; err != nil {
+			fail(c, err)
+			return
+		}
+		hydrateCases(items)
+		c.JSON(200, items)
+	}
+}
+
+// replaceRouteCases replaces the whole set of cases bound to a route. The
+// active case must be part of the new set, so it is cleared when it is not.
+func replaceRouteCases(state *store) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		id := c.Param("id")
+		var route Route
+		if err := state.db.First(&route, "id = ?", id).Error; err != nil {
+			missing(c)
+			return
+		}
+		var caseIDs []string
+		if !decode(c, &caseIDs) {
+			return
+		}
+		caseIDs = uniqueStrings(caseIDs)
+		var known []string
+		if len(caseIDs) > 0 {
+			if err := state.db.Model(&Case{}).Where("id IN ?", caseIDs).Pluck("id", &known).Error; err != nil {
+				fail(c, err)
+				return
+			}
+		}
+		if len(known) != len(caseIDs) {
+			fail(c, errors.New("case not found"))
+			return
+		}
+		bindings := make([]RouteCase, 0, len(caseIDs))
+		for _, caseID := range caseIDs {
+			bindings = append(bindings, RouteCase{RouteID: id, CaseID: caseID})
+		}
+		clearActive := route.ActiveCaseID != "" && !containsString(caseIDs, route.ActiveCaseID)
+		err := state.db.Transaction(func(tx *gorm.DB) error {
+			if err := tx.Where("route_id = ?", id).Delete(&RouteCase{}).Error; err != nil {
+				return err
+			}
+			if len(bindings) > 0 {
+				if err := tx.Create(&bindings).Error; err != nil {
+					return err
+				}
+			}
+			if clearActive {
+				return tx.Model(&Route{}).Where("id = ?", id).Update("active_case_id", "").Error
+			}
+			return nil
+		})
+		if err != nil {
+			fail(c, err)
+			return
+		}
+		if clearActive {
+			if err := state.refreshRoute(id); err != nil {
+				fail(c, err)
+				return
+			}
+		}
+		var items []Case
+		if len(caseIDs) > 0 {
+			if err := state.db.Where("id IN ?", caseIDs).Find(&items).Error; err != nil {
+				fail(c, err)
+				return
+			}
+		}
+		hydrateCases(items)
+		c.JSON(200, items)
+	}
+}
+
+func containsString(values []string, target string) bool {
+	for _, value := range values {
+		if value == target {
+			return true
+		}
+	}
+	return false
+}
+
 func listCases(state *store) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		var items []Case
 		query := state.db
 		if value := c.Query("routeId"); value != "" {
-			query = query.Where("route_id = ?", value)
+			query = query.Joins("JOIN route_cases ON route_cases.case_id = cases.id").Where("route_cases.route_id = ?", value)
 		}
 		if err := query.Find(&items).Error; err != nil {
 			fail(c, err)
@@ -283,7 +385,7 @@ func createCase(state *store) gin.HandlerFunc {
 		if !decode(c, &item) {
 			return
 		}
-		if err := validateCase(item, state); err != nil {
+		if err := validateCase(item); err != nil {
 			fail(c, err)
 			return
 		}
@@ -293,10 +395,6 @@ func createCase(state *store) gin.HandlerFunc {
 			return
 		}
 		if err := state.db.Create(&item).Error; err != nil {
-			fail(c, err)
-			return
-		}
-		if err := state.refreshRoute(item.RouteID); err != nil {
 			fail(c, err)
 			return
 		}
@@ -322,7 +420,7 @@ func updateCase(state *store) gin.HandlerFunc {
 		if !decode(c, &item) {
 			return
 		}
-		if err := validateCase(item, state); err != nil {
+		if err := validateCase(item); err != nil {
 			fail(c, err)
 			return
 		}
@@ -337,7 +435,7 @@ func updateCase(state *store) gin.HandlerFunc {
 			return
 		}
 		result := state.db.Model(&Case{}).Where("id = ?", item.ID).Updates(map[string]any{
-			"route_id": item.RouteID, "name": item.Name, "response_status": item.ResponseStatus,
+			"name": item.Name, "response_status": item.ResponseStatus,
 			"response_headers_json": item.ResponseHeadersJSON, "response_body": item.ResponseBody,
 		})
 		if result.Error != nil {
@@ -348,7 +446,7 @@ func updateCase(state *store) gin.HandlerFunc {
 			missing(c)
 			return
 		}
-		if err := state.refreshRoutes(append(affectedRoutes, item.RouteID)); err != nil {
+		if err := state.refreshRoutes(affectedRoutes); err != nil {
 			fail(c, err)
 			return
 		}
@@ -359,21 +457,37 @@ func updateCase(state *store) gin.HandlerFunc {
 func deleteCase(state *store) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		id := c.Param("id")
-		if result := state.db.Delete(&Case{}, "id = ?", id); result.Error != nil {
-			fail(c, result.Error)
-			return
-		} else if result.RowsAffected == 0 {
-			missing(c)
-			return
-		}
-		affectedRoutes, err := state.routesUsingCase(id)
+		// Collect the affected routes before the bindings are gone, so the
+		// in-memory table can be rebuilt afterwards.
+		affectedRoutes, err := state.routesBoundToCase(id)
 		if err != nil {
 			fail(c, err)
 			return
 		}
-		state.db.Model(&Route{}).Where("active_case_id = ?", id).Update("active_case_id", "")
-		if err := state.db.Where("case_id = ?", id).Delete(&ScenarioBinding{}).Error; err != nil {
+		var deleted int64
+		err = state.db.Transaction(func(tx *gorm.DB) error {
+			result := tx.Delete(&Case{}, "id = ?", id)
+			if result.Error != nil {
+				return result.Error
+			}
+			deleted = result.RowsAffected
+			if deleted == 0 {
+				return nil
+			}
+			if err := tx.Model(&Route{}).Where("active_case_id = ?", id).Update("active_case_id", "").Error; err != nil {
+				return err
+			}
+			if err := tx.Where("case_id = ?", id).Delete(&RouteCase{}).Error; err != nil {
+				return err
+			}
+			return tx.Where("case_id = ?", id).Delete(&ScenarioBinding{}).Error
+		})
+		if err != nil {
 			fail(c, err)
+			return
+		}
+		if deleted == 0 {
+			missing(c)
 			return
 		}
 		if err := state.refreshRoutes(affectedRoutes); err != nil {
@@ -495,9 +609,9 @@ func replaceBindings(state *store) gin.HandlerFunc {
 				fail(c, errors.New("route not found"))
 				return
 			}
-			state.db.Model(&Case{}).Where("id = ? AND route_id = ?", items[index].CaseID, items[index].RouteID).Count(&count)
+			state.db.Model(&RouteCase{}).Where("route_id = ? AND case_id = ?", items[index].RouteID, items[index].CaseID).Count(&count)
 			if count == 0 {
-				fail(c, errors.New("case does not belong to route"))
+				fail(c, errors.New("case is not bound to route"))
 				return
 			}
 		}
@@ -592,20 +706,26 @@ func validateRoute(item Route, id string, state *store) error {
 	if count > 0 {
 		return errors.New("route already exists")
 	}
+	if item.ActiveCaseID != "" {
+		// A new route has no bindings yet, so the active case can only be
+		// checked against bindings on update.
+		if id == "" {
+			return errors.New("activeCaseId must be bound to the route first")
+		}
+		state.db.Model(&RouteCase{}).Where("route_id = ? AND case_id = ?", id, item.ActiveCaseID).Count(&count)
+		if count == 0 {
+			return errors.New("activeCaseId is not bound to the route")
+		}
+	}
 	return nil
 }
 
-func validateCase(item Case, state *store) error {
-	if item.RouteID == "" || item.Name == "" {
-		return errors.New("routeId and name are required")
+func validateCase(item Case) error {
+	if item.Name == "" {
+		return errors.New("name is required")
 	}
 	if item.ResponseStatus < 100 || item.ResponseStatus > 599 {
 		return errors.New("responseStatus must be between 100 and 599")
-	}
-	var count int64
-	state.db.Model(&Route{}).Where("id = ?", item.RouteID).Count(&count)
-	if count == 0 {
-		return errors.New("route not found")
 	}
 	return nil
 }

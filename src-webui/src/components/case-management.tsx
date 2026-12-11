@@ -21,18 +21,13 @@ export function CaseManagement({
 	const [editing, setEditing] = useState<IEntityCase | null>(null);
 	const save = (mockCase: IEntityCase) => {
 		const isNew = mockCase.id === "new";
-		const saved = {
-			...mockCase,
-			routeIds:
-				mockCase.routeIds ?? (mockCase.routeId ? [mockCase.routeId] : []),
-		};
 		const savedCase = isNew
-			? { ...saved, id: `${saved.routeId || "case"}-${cases.length + 1}` }
-			: saved;
-		const boundIds = savedCase.routeIds ?? [];
+			? { ...mockCase, id: `case-${cases.length + 1}` }
+			: mockCase;
+		const boundIds = savedCase.routeIds;
 		const next = savedCase.enabled
 			? cases.map((item) =>
-					(item.routeIds ?? [item.routeId]).some((id) => boundIds.includes(id))
+					item.routeIds.some((id) => boundIds.includes(id))
 						? { ...item, enabled: item.id === savedCase.id }
 						: item,
 				)
@@ -68,7 +63,7 @@ export function CaseManagement({
 				<div className="section-heading">
 					<Button
 						className="primary-button"
-						onClick={() => setEditing(emptyCase(routes[0]?.id ?? ""))}
+						onClick={() => setEditing(emptyCase())}
 					>
 						<Plus className="button-icon" aria-hidden="true" />
 						新增用例
@@ -87,7 +82,7 @@ export function CaseManagement({
 						<tbody>
 							{cases.map((mockCase) => {
 								const boundRoutes = routes.filter((item) =>
-									(mockCase.routeIds ?? [mockCase.routeId]).includes(item.id),
+									mockCase.routeIds.includes(item.id),
 								);
 								return (
 									<tr key={mockCase.id}>

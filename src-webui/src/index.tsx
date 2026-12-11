@@ -40,7 +40,7 @@ function App() {
 		setCases((items) =>
 			items.map((item) => ({
 				...item,
-				enabled: (item.routeIds ?? [item.routeId]).some(
+				enabled: item.routeIds.some(
 					(routeId) => caseByRoute.get(routeId) === item.id,
 				),
 			})),

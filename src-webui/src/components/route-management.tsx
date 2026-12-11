@@ -12,9 +12,9 @@ import { Plus, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { RouteEditorDialog } from "./route-editor-dialog";
+import { RouteSetCaseDialog } from "./route-setc-case-dialog";
 
 import type { IEntityCase, IEntityRoute, IEntityService } from "../mock-data";
-import { RouteSetCaseDialog } from "./route-setc-case-dialog";
 
 export function RouteManagement({
 	services,
@@ -65,8 +65,16 @@ export function RouteManagement({
 	};
 	const removeRoute = (id: string) => {
 		onRoutesChange(routes.filter((route) => route.id !== id));
+		// Cases are shared across routes, so deleting a route only unbinds it.
 		onCasesChange(
-			cases.filter((item) => !(item.routeIds ?? [item.routeId]).includes(id)),
+			cases.map((item) =>
+				item.routeIds.includes(id)
+					? {
+							...item,
+							routeIds: item.routeIds.filter((routeId) => routeId !== id),
+						}
+					: item,
+			),
 		);
 	};
 	const applyCase = (routeId: string, caseId: string | null) => {

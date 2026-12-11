@@ -125,7 +125,7 @@ function BindingsForm({
 						<tbody>
 							{rows.map((row, index) => {
 								const availableCases = cases.filter((item) =>
-									(item.routeIds ?? [item.routeId]).includes(row.routeId),
+									item.routeIds.includes(row.routeId),
 								);
 								return (
 									<tr key={row.id}>

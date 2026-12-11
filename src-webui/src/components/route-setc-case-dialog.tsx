@@ -22,9 +22,7 @@ export function RouteSetCaseDialog({
 	onApply: (caseId: string | null) => void;
 }) {
 	if (!route) return null;
-	const routeCases = cases.filter((item) =>
-		(item.routeIds ?? [item.routeId]).includes(route.id),
-	);
+	const routeCases = cases.filter((item) => item.routeIds.includes(route.id));
 	return (
 		<Dialog open onOpenChange={(open) => !open && onClose()}>
 			<DialogBackdrop />

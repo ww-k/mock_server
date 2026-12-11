@@ -17,8 +17,7 @@ export type IEntityRoute = {
 
 export type IEntityCase = {
 	id: string;
-	routeId: string;
-	routeIds?: string[];
+	routeIds: string[];
 	name: string;
 	enabled: boolean;
 	responseStatus: number;
@@ -88,7 +87,7 @@ export const initialRoutes: IEntityRoute[] = [
 export const initialCases: IEntityCase[] = [
 	{
 		id: "login-default",
-		routeId: "login",
+		routeIds: ["login"],
 		name: "默认登录响应",
 		enabled: true,
 		responseStatus: 200,
@@ -97,7 +96,7 @@ export const initialCases: IEntityCase[] = [
 	},
 	{
 		id: "login-error",
-		routeId: "login",
+		routeIds: ["login", "list"],
 		name: "登录失败响应",
 		enabled: false,
 		responseStatus: 401,
@@ -106,7 +105,7 @@ export const initialCases: IEntityCase[] = [
 	},
 	{
 		id: "list-default",
-		routeId: "list",
+		routeIds: ["list"],
 		name: "空列表响应",
 		enabled: true,
 		responseStatus: 200,
@@ -115,7 +114,7 @@ export const initialCases: IEntityCase[] = [
 	},
 	{
 		id: "list-seeded",
-		routeId: "list",
+		routeIds: ["list"],
 		name: "带数据列表响应",
 		enabled: false,
 		responseStatus: 200,
@@ -124,7 +123,7 @@ export const initialCases: IEntityCase[] = [
 	},
 	{
 		id: "billing-default",
-		routeId: "billing-query",
+		routeIds: ["billing-query"],
 		name: "空账单响应",
 		enabled: true,
 		responseStatus: 200,
@@ -163,11 +162,10 @@ export const initialScenarioRouteCaseRelations: ScenarioRouteCaseRelation[] = [
 	},
 ];
 
-export function emptyCase(routeId: string): IEntityCase {
+export function emptyCase(routeIds: string[] = []): IEntityCase {
 	return {
 		id: "new",
-		routeId,
-		routeIds: routeId ? [routeId] : [],
+		routeIds,
 		name: "",
 		enabled: true,
 		responseStatus: 200,

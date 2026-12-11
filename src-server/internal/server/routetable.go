@@ -229,13 +229,7 @@ func (state *store) refreshService(serviceID string) error {
 	if err := state.db.Where("service_id = ?", serviceID).Find(&routes).Error; err != nil {
 		return err
 	}
-	caseIDs := make([]string, 0, len(routes))
-	for i := range routes {
-		if routes[i].ActiveCaseID != "" {
-			caseIDs = append(caseIDs, routes[i].ActiveCaseID)
-		}
-	}
-	cases, err := state.loadCases(caseIDs)
+	cases, err := state.loadCases(activeCaseIDs(routes))
 	if err != nil {
 		return err
 	}
@@ -277,6 +271,16 @@ func (state *store) routesUsingCase(caseID string) ([]string, error) {
 	return ids, nil
 }
 
+// routesBoundToCase returns the IDs of routes bound to caseID, whether or not
+// the case is currently active on them.
+func (state *store) routesBoundToCase(caseID string) ([]string, error) {
+	var ids []string
+	if err := state.db.Model(&RouteCase{}).Where("case_id = ?", caseID).Pluck("route_id", &ids).Error; err != nil {
+		return nil, err
+	}
+	return ids, nil
+}
+
 // refreshRoutes rebuilds the records of the given routes, loading the
 // affected services and cases in one query each.
 func (state *store) refreshRoutes(routeIDs []string) error {
@@ -288,19 +292,11 @@ func (state *store) refreshRoutes(routeIDs []string) error {
 	if err := state.db.Where("id IN ?", routeIDs).Find(&routes).Error; err != nil {
 		return err
 	}
-	serviceIDs := make([]string, 0, len(routes))
-	caseIDs := make([]string, 0, len(routes))
-	for i := range routes {
-		serviceIDs = append(serviceIDs, routes[i].ServiceID)
-		if routes[i].ActiveCaseID != "" {
-			caseIDs = append(caseIDs, routes[i].ActiveCaseID)
-		}
-	}
-	services, err := state.loadServices(serviceIDs)
+	services, err := state.loadServices(serviceIDsOf(routes))
 	if err != nil {
 		return err
 	}
-	cases, err := state.loadCases(caseIDs)
+	cases, err := state.loadCases(activeCaseIDs(routes))
 	if err != nil {
 		return err
 	}
@@ -324,6 +320,26 @@ func (state *store) refreshRoutes(routeIDs []string) error {
 		}
 	})
 	return nil
+}
+
+func serviceIDsOf(routes []Route) []string {
+	result := make([]string, 0, len(routes))
+	for i := range routes {
+		result = append(result, routes[i].ServiceID)
+	}
+	return result
+}
+
+// activeCaseIDs returns the distinct active case ids of the routes, skipping
+// routes without one.
+func activeCaseIDs(routes []Route) []string {
+	result := make([]string, 0, len(routes))
+	for i := range routes {
+		if routes[i].ActiveCaseID != "" {
+			result = append(result, routes[i].ActiveCaseID)
+		}
+	}
+	return result
 }
 
 func uniqueStrings(values []string) []string {
@@ -370,8 +386,10 @@ func (state *store) loadCases(ids []string) (map[string]*Case, error) {
 	return result, nil
 }
 
-// buildRouteRecord returns the table record for an enabled route with a
-// valid active case, or nil when the route should not be served as a mock.
+// buildRouteRecord returns the table record for an enabled route with an
+// existing active case, or nil when the route should not be served as a
+// mock. The active case is validated against route_cases on write, so the
+// hot path only needs to look the case up.
 func buildRouteRecord(route *Route, services map[string]*Service, cases map[string]*Case) *routeRecord {
 	if !route.Enabled || route.ActiveCaseID == "" {
 		return nil
@@ -381,7 +399,7 @@ func buildRouteRecord(route *Route, services map[string]*Service, cases map[stri
 		return nil
 	}
 	mockCase, ok := cases[route.ActiveCaseID]
-	if !ok || mockCase.RouteID != route.ID {
+	if !ok {
 		return nil
 	}
 	parsed, err := url.Parse(route.Path)

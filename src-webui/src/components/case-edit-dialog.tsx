@@ -51,12 +51,9 @@ function RouteForm({
 	routes: IEntityRoute[];
 	onSave: (route: IEntityCase) => void;
 }) {
-	const [draft, setDraft] = useState({
-		...route,
-		routeIds: route.routeIds ?? (route.routeId ? [route.routeId] : []),
-	});
+	const [draft, setDraft] = useState({ ...route, routeIds: route.routeIds });
 	const updateBindings = (value: string[]) =>
-		setDraft({ ...draft, routeIds: value, routeId: value[0] ?? "" });
+		setDraft({ ...draft, routeIds: value });
 	return (
 		<div className="dialog-form">
 			<div className="form-field">
