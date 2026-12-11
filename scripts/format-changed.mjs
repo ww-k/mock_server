@@ -40,28 +40,47 @@ const filesToFormat = [...changedFiles].filter((file) => {
 	return existsSync(absolutePath) && statSync(absolutePath).isFile();
 });
 
+const goFiles = filesToFormat.filter((file) => file.endsWith(".go"));
+const biomeFiles = filesToFormat.filter((file) => !goFiles.includes(file));
+
 if (filesToFormat.length === 0) {
 	console.log("No uncommitted files to format.");
 	process.exit(0);
 }
 
-const biomeBin = path.join(
-	packageRoot,
-	"node_modules",
-	"@biomejs",
-	"biome",
-	"bin",
-	"biome",
-);
-const result = spawnSync(
-	process.execPath,
-	[biomeBin, "format", "--write", "--", ...filesToFormat],
-	{ cwd: packageRoot, stdio: "inherit" },
-);
+let status = 0;
+if (biomeFiles.length > 0) {
+	const biomeBin = path.join(
+		packageRoot,
+		"node_modules",
+		"@biomejs",
+		"biome",
+		"bin",
+		"biome",
+	);
+	const result = spawnSync(
+		process.execPath,
+		[biomeBin, "format", "--write", "--", ...biomeFiles],
+		{ cwd: packageRoot, stdio: "inherit" },
+	);
 
-if (result.error) {
-	console.error(result.error.message);
-	process.exit(1);
+	if (result.error) {
+		console.error(result.error.message);
+		process.exit(1);
+	}
+	status = Math.max(status, result.status ?? 1);
 }
 
-process.exit(result.status ?? 1);
+if (goFiles.length > 0) {
+	const result = spawnSync("gofmt", ["-w", "--", ...goFiles], {
+		stdio: "inherit",
+	});
+
+	if (result.error) {
+		console.error(result.error.message);
+		process.exit(1);
+	}
+	status = Math.max(status, result.status ?? 1);
+}
+
+process.exit(status);

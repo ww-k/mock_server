@@ -41,32 +41,73 @@ const files = [...changedFiles]
 const typeScriptFiles = files.filter((file) =>
 	/\.(?:mts|cts|ts|tsx)$/.test(file),
 );
+const goFiles = files.filter((file) => file.endsWith(".go"));
+const goServerDir = path.join(packageRoot, "src-server");
+const biomeFiles = files.filter((file) => !goFiles.includes(file));
 
 if (files.length === 0) {
 	console.log("No uncommitted files to check.");
 	process.exit(0);
 }
 
-const biomeBin = path.join(
-	packageRoot,
-	"node_modules",
-	"@biomejs",
-	"biome",
-	"bin",
-	"biome",
-);
-const biomeResult = spawnSync(
-	process.execPath,
-	[biomeBin, "check", "--", ...files],
-	{ cwd: packageRoot, stdio: "inherit" },
-);
+let biomeStatus = 0;
+if (biomeFiles.length > 0) {
+	const biomeBin = path.join(
+		packageRoot,
+		"node_modules",
+		"@biomejs",
+		"biome",
+		"bin",
+		"biome",
+	);
+	const biomeResult = spawnSync(
+		process.execPath,
+		[biomeBin, "check", "--", ...biomeFiles],
+		{ cwd: packageRoot, stdio: "inherit" },
+	);
 
-const biomeStatus = biomeResult.error ? 1 : (biomeResult.status ?? 1);
-if (biomeResult.error) console.error(biomeResult.error.message);
+	biomeStatus = biomeResult.error ? 1 : (biomeResult.status ?? 1);
+	if (biomeResult.error) console.error(biomeResult.error.message);
+}
 
+let goStatus = 0;
+if (goFiles.length > 0) {
+	const gofmtResult = spawnSync("gofmt", ["-l", "--", ...goFiles], {
+		encoding: "utf8",
+	});
+
+	if (gofmtResult.error) {
+		console.error(gofmtResult.error.message);
+		goStatus = 1;
+	} else {
+		const unformatted = gofmtResult.stdout.split(/\r?\n/).filter(Boolean);
+		if (unformatted.length > 0) {
+			console.error(
+				"Go files are not gofmt-formatted (run 'npm run format:changed'):",
+			);
+			for (const file of unformatted) console.error(`  ${file}`);
+			goStatus = 1;
+		}
+		goStatus = Math.max(goStatus, gofmtResult.status ?? 0);
+	}
+
+	const vetResult = spawnSync("go", ["vet", "./..."], {
+		cwd: goServerDir,
+		stdio: "inherit",
+	});
+
+	if (vetResult.error) {
+		console.error(vetResult.error.message);
+		goStatus = 1;
+	} else {
+		goStatus = Math.max(goStatus, vetResult.status ?? 1);
+	}
+}
+
+const nonTsStatus = Math.max(biomeStatus, goStatus);
 if (typeScriptFiles.length === 0) {
 	console.log("No changed TypeScript files to check.");
-	process.exitCode = biomeStatus;
+	process.exitCode = nonTsStatus;
 	process.exit();
 }
 
@@ -86,7 +127,7 @@ const tscResult = spawnSync(
 
 if (tscResult.error) {
 	console.error(tscResult.error.message);
-	process.exitCode = Math.max(biomeStatus, 1);
+	process.exitCode = Math.max(nonTsStatus, 1);
 } else {
-	process.exitCode = Math.max(biomeStatus, tscResult.status ?? 1);
+	process.exitCode = Math.max(nonTsStatus, tscResult.status ?? 1);
 }
