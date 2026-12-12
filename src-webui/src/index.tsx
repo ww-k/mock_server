@@ -1,3 +1,5 @@
+import { Button } from "@ui-sdk/react/button";
+import { OverlayHost } from "@ui-sdk/react/overlays";
 import { StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "@ui-sdk/core/web.css";
@@ -7,94 +9,93 @@ import { CaseManagement } from "./components/case-management";
 import { RouteManagement } from "./components/route-management";
 import { ScenarioManagement } from "./components/scenario-management";
 import { ServiceManagement } from "./components/service-management";
-import {
-	type IEntityCase,
-	type IEntityRoute,
-	type IEntityScenario,
-	type IEntityService,
-	initialCases,
-	initialRoutes,
-	initialScenarioRouteCaseRelations,
-	initialScenarios,
-	initialServices,
-	type ScenarioRouteCaseRelation,
-} from "./mock-data";
+import { errorMessage, useMockData } from "./use-mock-data";
 import "./styles.css";
 
 function App() {
 	const [page, setPage] = useState<Page>("routes");
-	const [services, setServices] = useState<IEntityService[]>(initialServices);
-	const [routes, setRoutes] = useState<IEntityRoute[]>(initialRoutes);
-	const [cases, setCases] = useState<IEntityCase[]>(initialCases);
-	const [scenarios, setScenarios] =
-		useState<IEntityScenario[]>(initialScenarios);
-	const [scenarioRelations, setScenarioRelations] = useState<
-		ScenarioRouteCaseRelation[]
-	>(initialScenarioRouteCaseRelations);
-	const activateScenario = (scenario: IEntityScenario) => {
-		const caseByRoute = new Map(
-			scenarioRelations
-				.filter((relation) => relation.scenarioId === scenario.id)
-				.map((relation) => [relation.routeId, relation.caseId]),
-		);
-		setCases((items) =>
-			items.map((item) => ({
-				...item,
-				enabled: item.routeIds.some(
-					(routeId) => caseByRoute.get(routeId) === item.id,
-				),
-			})),
-		);
-		setRoutes((items) =>
-			items.map((route) => ({
-				...route,
-				activeCaseId: caseByRoute.get(route.id) ?? route.activeCaseId,
-			})),
-		);
-	};
+	const store = useMockData();
 	return (
-		<AppShell page={page} onPageChange={setPage}>
-			{page === "routes" ? (
-				<RouteManagement
-					services={services}
-					routes={routes}
-					onRoutesChange={setRoutes}
-					cases={cases}
-					onCasesChange={setCases}
-				/>
-			) : page === "cases" ? (
-				<CaseManagement
-					cases={cases}
-					routes={routes}
-					onCasesChange={setCases}
-					onRoutesChange={setRoutes}
-				/>
-			) : page === "services" ? (
-				<ServiceManagement
-					services={services}
-					onAdd={(service) =>
-						setServices((items) =>
-							items.some((item) => item.id === service.id)
-								? items.map((item) => (item.id === service.id ? service : item))
-								: [...items, service],
-						)
-					}
-					onDelete={(id) =>
-						setServices((items) => items.filter((item) => item.id !== id))
-					}
-				/>
-			) : (
-				<ScenarioManagement
-					scenarios={scenarios}
-					onScenariosChange={setScenarios}
-					routes={routes}
-					cases={cases}
-					relations={scenarioRelations}
-					onRelationsChange={setScenarioRelations}
-					onActivate={activateScenario}
-				/>
-			)}
-		</AppShell>
+		<>
+			<AppShell page={page} onPageChange={setPage}>
+				{store.status === "loading" ? (
+					<LoadState />
+				) : store.status === "error" ? (
+					<LoadError
+						message={errorMessage(store.loadError)}
+						onRetry={store.refresh}
+					/>
+				) : (
+					<PageContent page={page} store={store} />
+				)}
+			</AppShell>
+			<OverlayHost />
+		</>
+	);
+}
+
+function PageContent({
+	page,
+	store,
+}: {
+	page: Page;
+	store: ReturnType<typeof useMockData>;
+}) {
+	const { data } = store;
+	if (page === "routes")
+		return (
+			<RouteManagement
+				services={data.services}
+				routes={data.routes}
+				cases={data.cases}
+				run={store.run}
+			/>
+		);
+	if (page === "cases")
+		return (
+			<CaseManagement cases={data.cases} routes={data.routes} run={store.run} />
+		);
+	if (page === "services")
+		return <ServiceManagement services={data.services} run={store.run} />;
+	return (
+		<ScenarioManagement
+			scenarios={data.scenarios}
+			routes={data.routes}
+			cases={data.cases}
+			bindings={data.bindings}
+			run={store.run}
+		/>
+	);
+}
+
+function LoadState() {
+	return (
+		<section className="content-section">
+			<div className="load-state" role="status" aria-live="polite">
+				<strong>正在加载</strong>
+			</div>
+		</section>
+	);
+}
+
+function LoadError({
+	message,
+	onRetry,
+}: {
+	message: string;
+	// Returning the promise keeps the button pending, so a retry cannot stack.
+	onRetry: () => Promise<void>;
+}) {
+	return (
+		<section className="content-section">
+			<div className="load-state" role="alert">
+				<strong>加载失败</strong>
+				<p>{message}</p>
+				<Button className="primary-button" onClick={onRetry}>
+					重试
+				</Button>
+			</div>
+		</section>
 	);
 }
 

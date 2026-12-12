@@ -10,7 +10,9 @@ import { Input } from "@ui-sdk/react/input";
 import { Textarea } from "@ui-sdk/react/textarea";
 import { useState } from "react";
 
-import type { IEntityScenario } from "../mock-data";
+import { useActionState } from "../use-action-state";
+
+import type { IEntityScenario } from "../types";
 
 export function ScenarioEditorDialog({
 	scenario,
@@ -19,7 +21,7 @@ export function ScenarioEditorDialog({
 }: {
 	scenario: IEntityScenario | null;
 	onClose: () => void;
-	onSave: (scenario: IEntityScenario) => void;
+	onSave: (scenario: { name: string; description: string }) => Promise<void>;
 }) {
 	if (!scenario) return null;
 	return (
@@ -43,9 +45,10 @@ function ScenarioForm({
 	onSave,
 }: {
 	scenario: IEntityScenario;
-	onSave: (scenario: IEntityScenario) => void;
+	onSave: (scenario: { name: string; description: string }) => Promise<void>;
 }) {
 	const [draft, setDraft] = useState(scenario);
+	const { pending, error, submit } = useActionState();
 	return (
 		<div className="dialog-form">
 			<div className="form-field">
@@ -66,8 +69,24 @@ function ScenarioForm({
 				/>
 			</div>
 			<div className="dialog-actions">
+				{error && (
+					<p className="form-error" role="alert">
+						{error}
+					</p>
+				)}
 				<DialogClose>取消</DialogClose>
-				<Button className="primary-button" onClick={() => onSave(draft)}>
+				<Button
+					className="primary-button"
+					disabled={pending || !draft.name.trim()}
+					onClick={() =>
+						submit(() =>
+							onSave({
+								name: draft.name.trim(),
+								description: draft.description,
+							}),
+						)
+					}
+				>
 					保存场景
 				</Button>
 			</div>

@@ -1,61 +1,66 @@
 import { Button } from "@ui-sdk/react/button";
+import { toast } from "@ui-sdk/react/toast";
 import { Plus } from "lucide-react";
 import { useState } from "react";
 
-import { emptyCase } from "../mock-data";
-import { CaseEditDialog } from "./case-edit-dialog";
+import { api } from "../api";
+import { confirmDelete } from "../confirm-delete";
+import { errorMessage, type Run } from "../use-mock-data";
+import {
+	CaseEditDialog,
+	type EditableCase,
+	headersToText,
+	newCaseDraft,
+	type SavedCase,
+} from "./case-edit-dialog";
 
-import type { IEntityCase, IEntityRoute } from "../mock-data";
+import type { IBoundCase, IEntityRoute } from "../types";
 
 export function CaseManagement({
 	cases,
 	routes,
-	onCasesChange,
-	onRoutesChange,
+	run,
 }: {
-	cases: IEntityCase[];
+	cases: IBoundCase[];
 	routes: IEntityRoute[];
-	onCasesChange: (cases: IEntityCase[]) => void;
-	onRoutesChange: (routes: IEntityRoute[]) => void;
+	run: Run;
 }) {
-	const [editing, setEditing] = useState<IEntityCase | null>(null);
-	const save = (mockCase: IEntityCase) => {
-		const isNew = mockCase.id === "new";
-		const savedCase = isNew
-			? { ...mockCase, id: `case-${cases.length + 1}` }
-			: mockCase;
-		const boundIds = savedCase.routeIds;
-		const next = savedCase.enabled
-			? cases.map((item) =>
-					item.routeIds.some((id) => boundIds.includes(id))
-						? { ...item, enabled: item.id === savedCase.id }
-						: item,
-				)
-			: cases;
-		onCasesChange(
-			isNew
-				? [...next, savedCase]
-				: next.map((item) => (item.id === savedCase.id ? savedCase : item)),
+	const [editing, setEditing] = useState<EditableCase | null>(null);
+	const edit = (mockCase: IBoundCase) =>
+		setEditing({
+			id: mockCase.id,
+			routeIds: [...mockCase.routeIds],
+			name: mockCase.name,
+			responseStatus: mockCase.responseStatus,
+			responseHeaders: headersToText(mockCase.responseHeaders),
+			responseBody: mockCase.responseBody,
+		});
+	const save = async (draft: SavedCase) => {
+		const { id, routeIds, ...fields } = draft;
+		const isNew = id === "new";
+		// The response fields live on the case, while the routes it serves are
+		// bindings on each route, so both have to be written.
+		const saved = await run(() =>
+			isNew ? api.createCase(fields) : api.updateCase(id, fields),
 		);
-		if (savedCase.enabled)
-			onRoutesChange(
-				routes.map((route) =>
-					boundIds.includes(route.id)
-						? { ...route, activeCaseId: savedCase.id }
-						: route,
-				),
-			);
+		const before = cases.find((item) => item.id === id)?.routeIds ?? [];
+		await syncBindings(run, before, routeIds, saved.id);
+		toast.success(isNew ? "用例已创建" : "用例已更新");
+		toast.success(isNew ? "用例已创建" : "用例已更新");
 		setEditing(null);
 	};
-	const remove = (id: string) => {
-		onCasesChange(cases.filter((item) => item.id !== id));
-		onRoutesChange(
-			routes.map((route) =>
-				route.activeCaseId === id
-					? { ...route, activeCaseId: undefined }
-					: route,
-			),
-		);
+	const remove = async (mockCase: IBoundCase) => {
+		const agreed = await confirmDelete({
+			title: `删除用例「${mockCase.name}」？`,
+			description: "接口上已启用该用例的会变为未启用，场景中的关联也会移除。",
+		});
+		if (!agreed) return;
+		try {
+			await run(() => api.deleteCase(mockCase.id));
+			toast.success("用例已删除");
+		} catch (error) {
+			toast.error("删除用例失败", { description: errorMessage(error) });
+		}
 	};
 	return (
 		<>
@@ -63,7 +68,7 @@ export function CaseManagement({
 				<div className="section-heading">
 					<Button
 						className="primary-button"
-						onClick={() => setEditing(emptyCase())}
+						onClick={() => setEditing(newCaseDraft())}
 					>
 						<Plus className="button-icon" aria-hidden="true" />
 						新增用例
@@ -100,22 +105,14 @@ export function CaseManagement({
 										</td>
 										<td>
 											<div className="row-actions">
-												<button
-													type="button"
-													onClick={() => setEditing(mockCase)}
-												>
-													绑定接口
-												</button>
-												<button
-													type="button"
-													onClick={() => setEditing(mockCase)}
-												>
+												<button type="button" onClick={() => edit(mockCase)}>
 													编辑
 												</button>
 												<button
 													type="button"
 													aria-label={`删除${mockCase.name}`}
-													onClick={() => remove(mockCase.id)}
+													className="danger"
+													onClick={() => remove(mockCase)}
 												>
 													删除
 												</button>
@@ -126,14 +123,36 @@ export function CaseManagement({
 							})}
 						</tbody>
 					</table>
+					{cases.length === 0 && <div className="no-results">暂无用例</div>}
 				</div>
 			</section>
 			<CaseEditDialog
-				route={editing}
+				draft={editing}
 				routes={routes}
 				onClose={() => setEditing(null)}
 				onSave={save}
 			/>
 		</>
 	);
+}
+
+/**
+ * Rewrites the bindings of every route whose set changed. Unbinding the
+ * active case clears it server-side, so no extra route update is needed.
+ */
+async function syncBindings(
+	run: Run,
+	before: string[],
+	after: string[],
+	caseId: string,
+) {
+	const affected = new Set([...before, ...after]);
+	await run(async () => {
+		for (const routeId of affected) {
+			const route = await api.listRouteCases(routeId);
+			const others = route.map((item) => item.id).filter((id) => id !== caseId);
+			const next = after.includes(routeId) ? [...others, caseId] : others;
+			await api.replaceRouteCases(routeId, next);
+		}
+	});
 }

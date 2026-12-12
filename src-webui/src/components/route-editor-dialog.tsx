@@ -16,8 +16,10 @@ import {
 } from "@ui-sdk/react/select";
 import { useState } from "react";
 
-import type { IEntityRoute, IEntityService } from "../mock-data";
+import { useActionState } from "../use-action-state";
 import { ServicePicker } from "./service-picker";
+
+import type { IEntityRoute, IEntityService } from "../types";
 
 export function RouteEditorDialog({
 	route,
@@ -28,7 +30,7 @@ export function RouteEditorDialog({
 	route: IEntityRoute | null;
 	services: IEntityService[];
 	onClose: () => void;
-	onSave: (route: IEntityRoute) => void;
+	onSave: (route: RouteDraft) => Promise<void>;
 }) {
 	if (!route) return null;
 	return (
@@ -47,16 +49,28 @@ export function RouteEditorDialog({
 	);
 }
 
+/** A route as the editor form holds it; the id is "new" before the first save. */
+export type RouteDraft = {
+	id: string;
+	serviceId: string;
+	name: string;
+	method: string;
+	path: string;
+	enabled: boolean;
+	activeCaseId?: string;
+};
+
 function RouteForm({
 	route,
 	services,
 	onSave,
 }: {
-	route: IEntityRoute;
+	route: RouteDraft;
 	services: IEntityService[];
-	onSave: (route: IEntityRoute) => void;
+	onSave: (route: RouteDraft) => Promise<void>;
 }) {
 	const [draft, setDraft] = useState(route);
+	const { pending, error, submit } = useActionState();
 	return (
 		<div className="dialog-form">
 			<div className="form-field">
@@ -71,9 +85,9 @@ function RouteForm({
 				所属服务
 				<ServicePicker
 					services={services}
-					value={draft.service}
-					onValueChange={(service) =>
-						service && setDraft({ ...draft, service })
+					value={draft.serviceId}
+					onValueChange={(serviceId) =>
+						serviceId && setDraft({ ...draft, serviceId })
 					}
 				/>
 			</div>
@@ -103,8 +117,30 @@ function RouteForm({
 				/>
 			</div>
 			<div className="dialog-actions">
+				{error && (
+					<p className="form-error" role="alert">
+						{error}
+					</p>
+				)}
 				<DialogClose>取消</DialogClose>
-				<Button className="primary-button" onClick={() => onSave(draft)}>
+				<Button
+					className="primary-button"
+					disabled={
+						pending ||
+						!draft.name.trim() ||
+						!draft.path.trim() ||
+						!draft.serviceId
+					}
+					onClick={() =>
+						submit(() =>
+							onSave({
+								...draft,
+								name: draft.name.trim(),
+								path: draft.path.trim(),
+							}),
+						)
+					}
+				>
 					保存接口
 				</Button>
 			</div>

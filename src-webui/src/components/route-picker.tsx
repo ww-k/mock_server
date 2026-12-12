@@ -8,7 +8,7 @@ import {
 	ComboboxList,
 } from "@ui-sdk/react/combobox";
 
-import type { IEntityRoute } from "../mock-data";
+import type { IEntityRoute } from "../types";
 
 export function RoutePicker({
 	routes,

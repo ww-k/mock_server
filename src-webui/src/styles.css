@@ -280,8 +280,76 @@ code {
 .dialog-actions {
 	display: flex;
 	justify-content: flex-end;
+	align-items: center;
 	gap: 10px;
 	margin-top: 23px;
+}
+.form-error {
+	flex: 1;
+	min-width: 0;
+	margin: 0;
+	color: #b45454;
+	font-size: 12px;
+}
+.load-state {
+	display: grid;
+	justify-items: start;
+	gap: 10px;
+	padding: 28px;
+	border: 1px solid var(--ui-border);
+	background: var(--ui-background);
+}
+.load-state strong {
+	font-size: 14px;
+}
+.load-state p {
+	color: var(--ui-muted-foreground);
+	font-size: 12px;
+}
+.muted {
+	color: var(--ui-muted-foreground);
+	font-size: 12px;
+}
+.case-options {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	border: 1px solid var(--ui-input);
+}
+.case-options li {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 8px 10px;
+	border-bottom: 1px solid var(--ui-border);
+	font-size: 12px;
+}
+.case-options li:last-child {
+	border-bottom: 0;
+}
+.case-option,
+.case-option-active {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	cursor: pointer;
+}
+.case-option-name {
+	font-weight: 650;
+}
+.case-option-active {
+	color: var(--ui-muted-foreground);
+	white-space: nowrap;
+}
+.case-options input {
+	margin: 0;
+}
+.dialog-form .code-textarea {
+	min-height: 132px;
+	font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+	font-size: 12px;
+	line-height: 1.6;
 }
 .dialog-close {
 	position: absolute;

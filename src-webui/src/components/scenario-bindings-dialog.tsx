@@ -8,17 +8,18 @@ import {
 } from "@ui-sdk/react/dialog";
 import { useState } from "react";
 
+import { useActionState } from "../use-action-state";
 import { CasePicker } from "./case-picker";
 import { RoutePicker } from "./route-picker";
 
 import type {
-	IEntityCase,
+	IBoundCase,
 	IEntityRoute,
 	IEntityScenario,
-	ScenarioRouteCaseRelation,
-} from "../mock-data";
+	IScenarioBinding,
+} from "../types";
 
-type BindingRow = ScenarioRouteCaseRelation & { id: string };
+type BindingRow = IScenarioBinding & { id: string };
 let bindingRowSequence = 0;
 
 export function ScenarioBindingsDialog({
@@ -31,10 +32,10 @@ export function ScenarioBindingsDialog({
 }: {
 	scenario: IEntityScenario | null;
 	routes: IEntityRoute[];
-	cases: IEntityCase[];
-	relations: ScenarioRouteCaseRelation[];
+	cases: IBoundCase[];
+	relations: IScenarioBinding[];
 	onClose: () => void;
-	onSave: (relations: ScenarioRouteCaseRelation[]) => void;
+	onSave: (relations: IScenarioBinding[]) => Promise<void>;
 }) {
 	if (!scenario) return null;
 	return (
@@ -67,15 +68,17 @@ function BindingsForm({
 }: {
 	scenario: IEntityScenario;
 	routes: IEntityRoute[];
-	cases: IEntityCase[];
-	relations: ScenarioRouteCaseRelation[];
-	onSave: (relations: ScenarioRouteCaseRelation[]) => void;
+	cases: IBoundCase[];
+	relations: IScenarioBinding[];
+	onSave: (relations: IScenarioBinding[]) => Promise<void>;
 }) {
 	const [rows, setRows] = useState<BindingRow[]>(() =>
 		relations
 			.filter((relation) => relation.scenarioId === scenario.id)
 			.map((relation) => ({ ...relation, id: relation.routeId })),
 	);
+	const { pending, error, submit } = useActionState();
+	const [formError, setFormError] = useState<string | null>(null);
 	const updateRow = (index: number, update: Partial<BindingRow>) =>
 		setRows((items) =>
 			items.map((item, itemIndex) =>
@@ -83,14 +86,20 @@ function BindingsForm({
 			),
 		);
 	const save = () => {
-		onSave(
-			rows
-				.filter((row) => row.routeId && row.caseId)
-				.map(({ id: _id, ...relation }) => ({
-					...relation,
-					scenarioId: scenario.id,
-				})),
-		);
+		const next = rows
+			.filter((row) => row.routeId && row.caseId)
+			.map(({ id: _id, ...relation }) => ({
+				...relation,
+				scenarioId: scenario.id,
+			}));
+		const duplicate =
+			new Set(next.map((row) => row.routeId)).size !== next.length;
+		if (duplicate) {
+			setFormError("同一接口只能关联一个用例");
+			return;
+		}
+		setFormError(null);
+		void submit(() => onSave(next));
 	};
 	return (
 		<>
@@ -185,8 +194,13 @@ function BindingsForm({
 				</div>
 			</div>
 			<div className="dialog-actions">
+				{(error || formError) && (
+					<p className="form-error" role="alert">
+						{error ?? formError}
+					</p>
+				)}
 				<DialogClose>取消</DialogClose>
-				<Button className="primary-button" onClick={save}>
+				<Button className="primary-button" disabled={pending} onClick={save}>
 					保存关联
 				</Button>
 			</div>

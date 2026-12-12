@@ -1,27 +1,53 @@
+import { toast } from "@ui-sdk/react/toast";
 import { useState } from "react";
 
+import { api } from "../api";
+import { confirmDelete } from "../confirm-delete";
+import { errorMessage, type Run } from "../use-mock-data";
 import { ServiceEditDialog } from "./service-edit-dialog";
 
-import type { IEntityService } from "../mock-data";
+import type { IEntityService } from "../types";
 
 export function ServiceManagement({
 	services,
-	onAdd,
-	onDelete,
+	run,
 }: {
 	services: IEntityService[];
-	onAdd: (service: IEntityService) => void;
-	onDelete: (id: string) => void;
+	run: Run;
 }) {
 	const [editing, setEditing] = useState<IEntityService | null>(null);
-	const save = (service: IEntityService) => {
-		onAdd(service);
+	const save = async (service: {
+		name: string;
+		code: string;
+		baseUrl: string;
+	}) => {
+		await run(() =>
+			editing
+				? api.updateService({ ...editing, ...service })
+				: api.createService(service),
+		);
+		toast.success(editing ? "服务已更新" : "服务已创建");
 		setEditing(null);
+	};
+	const remove = async (service: IEntityService) => {
+		if (
+			!(await confirmDelete({
+				title: `删除服务「${service.name}」？`,
+				description: "该服务下的接口及其用例绑定也会一并删除。",
+			}))
+		)
+			return;
+		try {
+			await run(() => api.deleteService(service.id));
+			toast.success("服务已删除");
+		} catch (error) {
+			toast.error("删除服务失败", { description: errorMessage(error) });
+		}
 	};
 	return (
 		<section className="content-section">
 			<div className="section-heading">
-				<ServiceEditDialog onAdd={onAdd} />
+				<ServiceEditDialog onSave={save} />
 			</div>
 			<div className="table-wrap">
 				<table>
@@ -53,7 +79,7 @@ export function ServiceManagement({
 										<button
 											type="button"
 											className="danger"
-											onClick={() => onDelete(service.id)}
+											onClick={() => remove(service)}
 										>
 											删除
 										</button>
@@ -68,7 +94,7 @@ export function ServiceManagement({
 				<ServiceEditDialog
 					service={editing}
 					triggerLabel="编辑服务"
-					onAdd={save}
+					onSave={save}
 					onClose={() => setEditing(null)}
 				/>
 			)}

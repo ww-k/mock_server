@@ -6,7 +6,7 @@ import {
 	SelectValue,
 } from "@ui-sdk/react/select";
 
-import type { IEntityService } from "../mock-data";
+import type { IEntityService } from "../types";
 
 export function ServicePicker({
 	services,

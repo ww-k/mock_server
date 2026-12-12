@@ -8,38 +8,41 @@ import {
 	SelectValue,
 } from "@ui-sdk/react/select";
 import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
+import { toast } from "@ui-sdk/react/toast";
 import { Plus, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 
-import { RouteEditorDialog } from "./route-editor-dialog";
+import { api } from "../api";
+import { confirmDelete } from "../confirm-delete";
+import { errorMessage, type Run } from "../use-mock-data";
+import { type RouteDraft, RouteEditorDialog } from "./route-editor-dialog";
 import { RouteSetCaseDialog } from "./route-setc-case-dialog";
 
-import type { IEntityCase, IEntityRoute, IEntityService } from "../mock-data";
+import type { IBoundCase, IEntityRoute, IEntityService } from "../types";
 
 export function RouteManagement({
 	services,
 	routes,
-	onRoutesChange,
 	cases,
-	onCasesChange,
+	run,
 }: {
 	services: IEntityService[];
 	routes: IEntityRoute[];
-	onRoutesChange: (routes: IEntityRoute[]) => void;
-	cases: IEntityCase[];
-	onCasesChange: (cases: IEntityCase[]) => void;
+	/** Every case, with the route ids each one is bound to. */
+	cases: IBoundCase[];
+	run: Run;
 }) {
 	const [serviceFilter, setServiceFilter] = useState<string | null>("all");
 	const [methodFilter, setMethodFilter] = useState<string | null>("all");
 	const [statusFilter, setStatusFilter] = useState<string | null>("enabled");
 	const [query, setQuery] = useState("");
-	const [editingRoute, setEditingRoute] = useState<IEntityRoute | null>(null);
+	const [editingRoute, setEditingRoute] = useState<RouteDraft | null>(null);
 	const [settingRoute, setSettingRoute] = useState<IEntityRoute | null>(null);
 	const filtered = useMemo(
 		() =>
 			routes.filter(
 				(route) =>
-					(serviceFilter === "all" || route.service === serviceFilter) &&
+					(serviceFilter === "all" || route.serviceId === serviceFilter) &&
 					(methodFilter === "all" || route.method === methodFilter) &&
 					(statusFilter === "all" ||
 						(statusFilter === "enabled" ? route.enabled : !route.enabled)) &&
@@ -50,41 +53,52 @@ export function RouteManagement({
 			),
 		[routes, serviceFilter, methodFilter, statusFilter, query],
 	);
-	const toggle = (id: string, enabled: boolean) =>
-		onRoutesChange(
-			routes.map((route) => (route.id === id ? { ...route, enabled } : route)),
+	// Switching between Mock and proxy only flips the route's enabled flag.
+	const toggle = async (route: IEntityRoute, enabled: boolean) => {
+		try {
+			await run(() => api.updateRoute(route.id, { ...route, enabled }));
+		} catch (error) {
+			toast.error("更新接口状态失败", { description: errorMessage(error) });
+		}
+	};
+	const saveRoute = async (draft: RouteDraft) => {
+		const { id, ...fields } = draft;
+		await run(() =>
+			id === "new" ? api.createRoute(fields) : api.updateRoute(id, fields),
 		);
-	const saveRoute = (route: IEntityRoute) => {
-		const isNew = route.id === "new";
-		onRoutesChange(
-			isNew
-				? [...routes, { ...route, id: `route-${routes.length + 1}` }]
-				: routes.map((item) => (item.id === route.id ? route : item)),
-		);
+		toast.success(id === "new" ? "接口已创建" : "接口已更新");
 		setEditingRoute(null);
 	};
-	const removeRoute = (id: string) => {
-		onRoutesChange(routes.filter((route) => route.id !== id));
-		// Cases are shared across routes, so deleting a route only unbinds it.
-		onCasesChange(
-			cases.map((item) =>
-				item.routeIds.includes(id)
-					? {
-							...item,
-							routeIds: item.routeIds.filter((routeId) => routeId !== id),
-						}
-					: item,
-			),
-		);
+	const removeRoute = async (route: IEntityRoute) => {
+		const agreed = await confirmDelete({
+			title: `删除接口「${route.name}」？`,
+			description: "该接口与用例的绑定关系会一并移除，用例本身保留。",
+		});
+		if (!agreed) return;
+		try {
+			await run(() => api.deleteRoute(route.id));
+			toast.success("接口已删除");
+		} catch (error) {
+			toast.error("删除接口失败", { description: errorMessage(error) });
+		}
 	};
-	const applyCase = (routeId: string, caseId: string | null) => {
-		onRoutesChange(
-			routes.map((route) =>
-				route.id === routeId
-					? { ...route, activeCaseId: caseId ?? undefined }
-					: route,
-			),
-		);
+	// The API splits this into binding the cases and picking the active one,
+	// and the active case must already be bound when the route is updated.
+	const applyCases = async (
+		routeId: string,
+		boundCaseIds: string[],
+		activeCaseId: string | null,
+	) => {
+		const route = routes.find((item) => item.id === routeId);
+		await run(async () => {
+			await api.replaceRouteCases(routeId, boundCaseIds);
+			if (route)
+				await api.updateRoute(routeId, {
+					...route,
+					activeCaseId: activeCaseId ?? undefined,
+				});
+		});
+		toast.success("接口用例已更新");
 		setSettingRoute(null);
 	};
 	return (
@@ -96,7 +110,7 @@ export function RouteManagement({
 						onClick={() =>
 							setEditingRoute({
 								id: "new",
-								service: services[0]?.id ?? "",
+								serviceId: services[0]?.id ?? "",
 								name: "",
 								method: "GET",
 								path: "",
@@ -136,6 +150,7 @@ export function RouteManagement({
 						value={statusFilter}
 						onChange={setStatusFilter}
 						options={[
+							{ value: "all", label: "全部状态" },
 							{ value: "enabled", label: "已启用" },
 							{ value: "disabled", label: "已禁用" },
 						]}
@@ -172,8 +187,9 @@ export function RouteManagement({
 									<td>
 										<span className="service-tag">
 											{
-												services.find((service) => service.id === route.service)
-													?.name
+												services.find(
+													(service) => service.id === route.serviceId,
+												)?.name
 											}
 										</span>
 									</td>
@@ -195,7 +211,7 @@ export function RouteManagement({
 											<Switch
 												aria-label={`${route.name} Mock 状态`}
 												checked={route.enabled}
-												onCheckedChange={(checked) => toggle(route.id, checked)}
+												onCheckedChange={(checked) => toggle(route, checked)}
 											>
 												<SwitchThumb />
 											</Switch>
@@ -220,7 +236,7 @@ export function RouteManagement({
 											<button
 												type="button"
 												className="danger"
-												onClick={() => removeRoute(route.id)}
+												onClick={() => removeRoute(route)}
 											>
 												删除
 											</button>
@@ -245,7 +261,7 @@ export function RouteManagement({
 				route={settingRoute}
 				cases={cases}
 				onClose={() => setSettingRoute(null)}
-				onApply={(caseId) => settingRoute && applyCase(settingRoute.id, caseId)}
+				onSave={applyCases}
 			/>
 		</>
 	);

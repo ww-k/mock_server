@@ -1,47 +1,81 @@
 import { Button } from "@ui-sdk/react/button";
+import { toast } from "@ui-sdk/react/toast";
 import { Plus } from "lucide-react";
 import { useState } from "react";
 
+import { api } from "../api";
+import { confirmDelete } from "../confirm-delete";
+import { errorMessage, type Run } from "../use-mock-data";
 import { ScenarioBindingsDialog } from "./scenario-bindings-dialog";
 import { ScenarioEditorDialog } from "./scenario-editor-dialog";
 
 import type {
-	IEntityCase,
+	IBoundCase,
 	IEntityRoute,
 	IEntityScenario,
-	ScenarioRouteCaseRelation,
-} from "../mock-data";
+	IScenarioBinding,
+} from "../types";
 
 export function ScenarioManagement({
 	scenarios,
-	onActivate,
-	onScenariosChange,
 	routes,
 	cases,
-	relations,
-	onRelationsChange,
+	bindings,
+	run,
 }: {
 	scenarios: IEntityScenario[];
-	onActivate: (scenario: IEntityScenario) => void;
-	onScenariosChange: (scenarios: IEntityScenario[]) => void;
 	routes: IEntityRoute[];
-	cases: IEntityCase[];
-	relations: ScenarioRouteCaseRelation[];
-	onRelationsChange: (relations: ScenarioRouteCaseRelation[]) => void;
+	cases: IBoundCase[];
+	bindings: IScenarioBinding[];
+	run: Run;
 }) {
 	const [editing, setEditing] = useState<IEntityScenario | null>(null);
 	const [bindingScenario, setBindingScenario] =
 		useState<IEntityScenario | null>(null);
-	const save = (scenario: IEntityScenario) => {
-		onScenariosChange(
-			scenario.id === "new"
-				? [
-						...scenarios,
-						{ ...scenario, id: `scenario-${scenarios.length + 1}` },
-					]
-				: scenarios.map((item) => (item.id === scenario.id ? scenario : item)),
+	const [activating, setActivating] = useState<string | null>(null);
+	const save = async (fields: { name: string; description: string }) => {
+		if (!editing) return;
+		const isNew = editing.id === "new";
+		await run(() =>
+			isNew
+				? api.createScenario(fields)
+				: api.updateScenario({ ...editing, ...fields }),
 		);
+		toast.success(isNew ? "场景已创建" : "场景已更新");
 		setEditing(null);
+	};
+	const saveBindings = async (
+		relations: Omit<IScenarioBinding, "scenarioId">[],
+	) => {
+		if (!bindingScenario) return;
+		await run(() => api.replaceBindings(bindingScenario.id, relations));
+		toast.success("场景关联已更新");
+		setBindingScenario(null);
+	};
+	// Applying a scenario rewrites every route's active case server-side.
+	const activate = async (scenario: IEntityScenario) => {
+		setActivating(scenario.id);
+		try {
+			await run(() => api.activateScenario(scenario.id));
+			toast.success(`已应用场景「${scenario.name}」`);
+		} catch (error) {
+			toast.error("应用场景失败", { description: errorMessage(error) });
+		} finally {
+			setActivating(null);
+		}
+	};
+	const remove = async (scenario: IEntityScenario) => {
+		const agreed = await confirmDelete({
+			title: `删除场景「${scenario.name}」？`,
+			description: "场景的接口用例关联会一并移除，接口当前启用的用例不受影响。",
+		});
+		if (!agreed) return;
+		try {
+			await run(() => api.deleteScenario(scenario.id));
+			toast.success("场景已删除");
+		} catch (error) {
+			toast.error("删除场景失败", { description: errorMessage(error) });
+		}
 	};
 	return (
 		<section className="content-section">
@@ -78,8 +112,12 @@ export function ScenarioManagement({
 								<td>{scenario.description || "未填写描述"}</td>
 								<td>
 									<div className="row-actions">
-										<button type="button" onClick={() => onActivate(scenario)}>
-											应用
+										<button
+											type="button"
+											disabled={activating !== null}
+											onClick={() => activate(scenario)}
+										>
+											{activating === scenario.id ? "应用中…" : "应用"}
 										</button>
 										<button
 											type="button"
@@ -93,16 +131,7 @@ export function ScenarioManagement({
 										<button
 											type="button"
 											className="danger"
-											onClick={() => {
-												onScenariosChange(
-													scenarios.filter((item) => item.id !== scenario.id),
-												);
-												onRelationsChange(
-													relations.filter(
-														(relation) => relation.scenarioId !== scenario.id,
-													),
-												);
-											}}
+											onClick={() => remove(scenario)}
 										>
 											删除
 										</button>
@@ -112,6 +141,7 @@ export function ScenarioManagement({
 						))}
 					</tbody>
 				</table>
+				{scenarios.length === 0 && <div className="no-results">暂无场景</div>}
 			</div>
 			<ScenarioEditorDialog
 				scenario={editing}
@@ -122,18 +152,9 @@ export function ScenarioManagement({
 				scenario={bindingScenario}
 				routes={routes}
 				cases={cases}
-				relations={relations}
+				relations={bindings}
 				onClose={() => setBindingScenario(null)}
-				onSave={(scenarioRelations) => {
-					if (!bindingScenario) return;
-					onRelationsChange([
-						...relations.filter(
-							(relation) => relation.scenarioId !== bindingScenario.id,
-						),
-						...scenarioRelations,
-					]);
-					setBindingScenario(null);
-				}}
+				onSave={saveBindings}
 			/>
 		</section>
 	);

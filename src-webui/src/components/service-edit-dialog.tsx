@@ -1,4 +1,6 @@
+import { Button } from "@ui-sdk/react/button";
 import {
+	createDialogController,
 	Dialog,
 	DialogBackdrop,
 	DialogClose,
@@ -10,26 +12,53 @@ import { Input } from "@ui-sdk/react/input";
 import { Plus } from "lucide-react";
 import { useState } from "react";
 
-import type { IEntityService } from "../mock-data";
+import { useActionState } from "../use-action-state";
+
+import type { IEntityService } from "../types";
+
+export type ServiceFields = { name: string; code: string; baseUrl: string };
 
 export function ServiceEditDialog({
-	onAdd,
 	service,
 	triggerLabel = "新增服务",
 	onClose,
+	onSave,
 }: {
-	onAdd: (service: IEntityService) => void;
+	/** When set the dialog is controlled and opens for an existing service. */
 	service?: IEntityService;
 	triggerLabel?: string;
 	onClose?: () => void;
+	/** Resolves once the service is stored; a rejection keeps the dialog open. */
+	onSave: (service: ServiceFields) => Promise<void>;
 }) {
+	// One controller drives both modes, so the save button can close the
+	// dialog whether a trigger or a parent opened it.
+	const [controller] = useState(createDialogController);
 	const [name, setName] = useState(service?.name ?? "");
 	const [code, setCode] = useState(service?.code ?? "");
 	const [baseUrl, setBaseUrl] = useState(service?.baseUrl ?? "");
+	const { pending, error, submit } = useActionState();
+	const canSave =
+		!pending &&
+		name.trim() !== "" &&
+		code.trim() !== "" &&
+		baseUrl.trim() !== "";
+	const save = () =>
+		submit(async () => {
+			await onSave({
+				name: name.trim(),
+				code: code.trim(),
+				baseUrl: baseUrl.trim(),
+			});
+			controller.close();
+		});
 	return (
 		<Dialog
+			controller={controller}
 			open={service ? true : undefined}
-			onOpenChange={(open) => service && !open && onClose?.()}
+			onOpenChange={(open) => {
+				if (!open) onClose?.();
+			}}
 		>
 			{!service && (
 				<DialogTrigger className="primary-button">
@@ -70,16 +99,15 @@ export function ServiceEditDialog({
 					</div>
 				</div>
 				<div className="dialog-actions">
+					{error && (
+						<p className="form-error" role="alert">
+							{error}
+						</p>
+					)}
 					<DialogClose>取消</DialogClose>
-					<DialogClose
-						className="primary-button"
-						onClick={() => {
-							if (name && code && baseUrl)
-								onAdd({ id: service?.id ?? code, name, code, baseUrl });
-						}}
-					>
+					<Button className="primary-button" disabled={!canSave} onClick={save}>
 						保存服务
-					</DialogClose>
+					</Button>
 				</div>
 				<DialogClose className="dialog-close" aria-label="关闭">
 					×

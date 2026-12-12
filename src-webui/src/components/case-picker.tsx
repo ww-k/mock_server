@@ -8,7 +8,7 @@ import {
 	ComboboxList,
 } from "@ui-sdk/react/combobox";
 
-import type { IEntityCase } from "../mock-data";
+import type { IBoundCase } from "../types";
 
 export function CasePicker({
 	cases,
@@ -17,7 +17,7 @@ export function CasePicker({
 	ariaLabel,
 	disabled = false,
 }: {
-	cases: IEntityCase[];
+	cases: IBoundCase[];
 	ariaLabel: string;
 	value: string | null;
 	onValueChange: (value: string | null) => void;
