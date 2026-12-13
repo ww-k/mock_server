@@ -47,7 +47,6 @@ export function CaseManagement({
 		const before = cases.find((item) => item.id === id)?.routeIds ?? [];
 		await syncBindings(run, before, routeIds, saved.id);
 		toast.success(isNew ? "用例已创建" : "用例已更新");
-		toast.success(isNew ? "用例已创建" : "用例已更新");
 		setEditing(null);
 	};
 	const remove = async (mockCase: IBoundCase) => {

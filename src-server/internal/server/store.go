@@ -65,6 +65,7 @@ func newStore(driver, dsn string) (*store, error) {
 	var dialector gorm.Dialector
 	switch strings.ToLower(driver) {
 	case "mysql":
+		dsn = withClientFoundRows(dsn)
 		if err := ensureMySQLDatabase(dsn); err != nil {
 			return nil, err
 		}
@@ -86,6 +87,21 @@ func newStore(driver, dsn string) (*store, error) {
 		return nil, fmt.Errorf("build route table: %w", err)
 	}
 	return state, nil
+}
+
+// withClientFoundRows asks MySQL to report matched rows instead of changed
+// rows. The management API tells a missing row from an unchanged one by
+// RowsAffected, and without this flag a save that changes nothing would be
+// reported as not found.
+func withClientFoundRows(dsn string) string {
+	if strings.Contains(dsn, "clientFoundRows=") {
+		return dsn
+	}
+	separator := "?"
+	if strings.Contains(dsn, "?") {
+		separator = "&"
+	}
+	return dsn + separator + "clientFoundRows=true"
 }
 
 func ensureMySQLDatabase(dsn string) error {

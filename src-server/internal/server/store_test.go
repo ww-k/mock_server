@@ -467,3 +467,16 @@ func TestNewServiceEntryRejectsInvalidBaseURL(t *testing.T) {
 		t.Fatalf("valid baseURL not proxied: %+v", entry)
 	}
 }
+
+func TestWithClientFoundRows(t *testing.T) {
+	cases := map[string]string{
+		"root:pw@tcp(127.0.0.1:3306)/mock_server":                       "root:pw@tcp(127.0.0.1:3306)/mock_server?clientFoundRows=true",
+		"root:pw@tcp(127.0.0.1:3306)/mock_server?parseTime=True":        "root:pw@tcp(127.0.0.1:3306)/mock_server?parseTime=True&clientFoundRows=true",
+		"root:pw@tcp(127.0.0.1:3306)/mock_server?clientFoundRows=false": "root:pw@tcp(127.0.0.1:3306)/mock_server?clientFoundRows=false",
+	}
+	for dsn, want := range cases {
+		if got := withClientFoundRows(dsn); got != want {
+			t.Errorf("withClientFoundRows(%q) = %q, want %q", dsn, got, want)
+		}
+	}
+}
