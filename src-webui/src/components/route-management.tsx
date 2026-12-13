@@ -13,7 +13,7 @@ import { Plus, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { api } from "../api";
-import { confirmDelete } from "../confirm-delete";
+import { useConfirmDelete } from "../confirm-delete";
 import { errorMessage, type Run } from "../use-mock-data";
 import { type RouteDraft, RouteEditorDialog } from "./route-editor-dialog";
 import { RouteSetCaseDialog } from "./route-setc-case-dialog";
@@ -37,6 +37,7 @@ export function RouteManagement({
 	const [statusFilter, setStatusFilter] = useState<string | null>("enabled");
 	const [query, setQuery] = useState("");
 	const [editingRoute, setEditingRoute] = useState<RouteDraft | null>(null);
+	const confirmDelete = useConfirmDelete();
 	const [settingRoute, setSettingRoute] = useState<IEntityRoute | null>(null);
 	const filtered = useMemo(
 		() =>

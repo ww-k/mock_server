@@ -4,7 +4,7 @@ import { Plus } from "lucide-react";
 import { useState } from "react";
 
 import { api } from "../api";
-import { confirmDelete } from "../confirm-delete";
+import { useConfirmDelete } from "../confirm-delete";
 import { errorMessage, type Run } from "../use-mock-data";
 import {
 	CaseEditDialog,
@@ -26,6 +26,7 @@ export function CaseManagement({
 	run: Run;
 }) {
 	const [editing, setEditing] = useState<EditableCase | null>(null);
+	const confirmDelete = useConfirmDelete();
 	const edit = (mockCase: IBoundCase) =>
 		setEditing({
 			id: mockCase.id,

@@ -2,7 +2,7 @@ import { toast } from "@ui-sdk/react/toast";
 import { useState } from "react";
 
 import { api } from "../api";
-import { confirmDelete } from "../confirm-delete";
+import { useConfirmDelete } from "../confirm-delete";
 import { errorMessage, type Run } from "../use-mock-data";
 import { ServiceEditDialog } from "./service-edit-dialog";
 
@@ -16,6 +16,7 @@ export function ServiceManagement({
 	run: Run;
 }) {
 	const [editing, setEditing] = useState<IEntityService | null>(null);
+	const confirmDelete = useConfirmDelete();
 	const save = async (service: {
 		name: string;
 		code: string;

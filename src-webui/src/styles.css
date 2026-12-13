@@ -1,4 +1,8 @@
 :root {
+	/* ui-sdk >= beta.25 uses a solid mid-grey ring; keep the focus ring translucent. */
+	--ui-ring: light-dark(oklch(0.55 0 0 / 0.4), oklch(0.62 0 0 / 0.4));
+	/* Shared danger color for destructive actions and error text. */
+	--danger: #b45454;
 	font-family:
 		Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
 		"Segoe UI", sans-serif;
@@ -114,6 +118,14 @@ p {
 }
 .primary-button:hover {
 	background: var(--ui-foreground);
+}
+.danger-button {
+	background: var(--danger);
+	border-color: var(--danger);
+	color: #fff;
+}
+.danger-button:hover {
+	background: color-mix(in oklab, var(--danger) 80%, #000);
 }
 .button-icon,
 .search-icon {
@@ -267,7 +279,7 @@ code {
 	min-height: 92px;
 }
 .row-actions .danger {
-	color: #b45454;
+	color: var(--danger);
 }
 .scenario-deactivate {
 	margin-top: 14px;
@@ -288,7 +300,7 @@ code {
 	flex: 1;
 	min-width: 0;
 	margin: 0;
-	color: #b45454;
+	color: var(--danger);
 	font-size: 12px;
 }
 .load-state {
@@ -524,6 +536,6 @@ th {
 .binding-table-wrap td:last-child button {
 	border: 0;
 	background: transparent;
-	color: #b45454;
+	color: var(--danger);
 	cursor: pointer;
 }

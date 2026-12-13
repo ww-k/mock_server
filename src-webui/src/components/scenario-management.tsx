@@ -4,7 +4,7 @@ import { Plus } from "lucide-react";
 import { useState } from "react";
 
 import { api } from "../api";
-import { confirmDelete } from "../confirm-delete";
+import { useConfirmDelete } from "../confirm-delete";
 import { errorMessage, type Run } from "../use-mock-data";
 import { ScenarioBindingsDialog } from "./scenario-bindings-dialog";
 import { ScenarioEditorDialog } from "./scenario-editor-dialog";
@@ -30,6 +30,7 @@ export function ScenarioManagement({
 	run: Run;
 }) {
 	const [editing, setEditing] = useState<IEntityScenario | null>(null);
+	const confirmDelete = useConfirmDelete();
 	const [bindingScenario, setBindingScenario] =
 		useState<IEntityScenario | null>(null);
 	const [activating, setActivating] = useState<string | null>(null);

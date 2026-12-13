@@ -9,6 +9,7 @@ import { CaseManagement } from "./components/case-management";
 import { RouteManagement } from "./components/route-management";
 import { ScenarioManagement } from "./components/scenario-management";
 import { ServiceManagement } from "./components/service-management";
+import { ConfirmDeleteProvider } from "./confirm-delete";
 import { errorMessage, useMockData } from "./use-mock-data";
 import "./styles.css";
 
@@ -103,6 +104,8 @@ const rootElement = document.getElementById("root");
 if (!rootElement) throw new Error("Root element was not found.");
 createRoot(rootElement).render(
 	<StrictMode>
-		<App />
+		<ConfirmDeleteProvider>
+			<App />
+		</ConfirmDeleteProvider>
 	</StrictMode>,
 );
