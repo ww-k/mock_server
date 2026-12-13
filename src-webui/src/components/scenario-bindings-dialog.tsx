@@ -142,7 +142,8 @@ function BindingsForm({
 					</thead>
 					<tbody>
 						{rows.map((row, index) => {
-							const availableCases = cases.filter((item) =>
+							// Any case can be picked for the route; the bound ones come first.
+							const boundCases = cases.filter((item) =>
 								item.routeIds.includes(row.routeId),
 							);
 							return (
@@ -151,19 +152,17 @@ function BindingsForm({
 										<RoutePicker
 											ariaLabel="接口"
 											routes={routes}
-											value={row.routeId ? [row.routeId] : []}
-											onValueChange={(routeIds) =>
-												updateRow(index, {
-													routeId: routeIds[0] ?? "",
-													caseId: "",
-												})
+											value={row.routeId || null}
+											onValueChange={(routeId) =>
+												updateRow(index, { routeId: routeId ?? "" })
 											}
 										/>
 									</td>
 									<td>
 										<CasePicker
 											ariaLabel="用例"
-											cases={availableCases}
+											cases={cases}
+											groups={[{ label: "已绑定", cases: boundCases }]}
 											value={row.caseId || null}
 											onValueChange={(caseId) =>
 												updateRow(index, { caseId: caseId ?? "" })

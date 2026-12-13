@@ -11,7 +11,7 @@ import { Textarea } from "@ui-sdk/react/textarea";
 import { type FormEvent, useState } from "react";
 
 import { useActionState } from "../use-action-state";
-import { RoutePicker } from "./route-picker";
+import { MultiRoutePicker } from "./route-picker";
 
 import type { CaseInput } from "../api";
 import type { IEntityRoute } from "../types";
@@ -122,7 +122,7 @@ function CaseForm({
 		<form className="dialog-form" onSubmit={save}>
 			<div className="form-field">
 				绑定接口
-				<RoutePicker
+				<MultiRoutePicker
 					ariaLabel="绑定接口"
 					routes={routes}
 					value={value.routeIds}

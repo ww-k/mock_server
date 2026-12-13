@@ -188,5 +188,6 @@ go test ./internal/server -run TestFindMatchesMethodCodePathAndQuery -v
 - `refreshRoute` / `refreshRoutes` 按 `activeCaseId` 重建记录
 - `replaceRouteCases` 替换 Route 的绑定，不改动 `active_case_id`
 - `updateRoute` 拒绝不存在的 `activeCaseId`（不要求已绑定）
+- `replaceBindings` 拒绝不存在的 `caseId`（不要求已绑定）
 - `reload` 在激活 scenario 后全量重建
 - 管理接口各个 handler 落库后调用对应的刷新钩子

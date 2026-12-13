@@ -75,7 +75,6 @@ const apiMessageCatalog: Record<string, string> = {
 	"a scenario can bind each route only once":
 		"同一场景中每个接口只能关联一个用例",
 	"route not found": "接口不存在",
-	"case is not bound to route": "该用例未绑定到此接口",
 	"not found": "数据不存在或已被删除",
 };
 

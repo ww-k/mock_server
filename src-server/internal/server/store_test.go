@@ -380,6 +380,50 @@ func TestDeleteCaseClearsActiveRoutes(t *testing.T) {
 	}
 }
 
+func TestReplaceBindingsAcceptsUnboundCase(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	db, mock := newMockDB(t)
+	state := newTestState(db)
+
+	// c2 is not bound to r1; the binding only has to name an existing case.
+	mock.ExpectQuery("SELECT count\\(\\*\\) FROM `scenarios` WHERE id = \\?").WillReturnRows(countRows(1))
+	mock.ExpectQuery("SELECT count\\(\\*\\) FROM `routes` WHERE id = \\?").WillReturnRows(countRows(1))
+	mock.ExpectQuery("SELECT count\\(\\*\\) FROM `cases` WHERE id = \\?").WillReturnRows(countRows(1))
+	mock.ExpectBegin()
+	mock.ExpectExec("DELETE FROM `scenario_bindings` WHERE scenario_id = \\?").WillReturnResult(sqlmock.NewResult(0, 1))
+	mock.ExpectExec("INSERT INTO `scenario_bindings` \\(`scenario_id`,`route_id`,`case_id`\\) VALUES \\(\\?,\\?,\\?\\)").WillReturnResult(sqlmock.NewResult(0, 1))
+	mock.ExpectCommit()
+
+	rec := runHandler(t, replaceBindings(state), "PUT", "/scenarios/:id/bindings", "/scenarios/sc1/bindings", `[{"routeId":"r1","caseId":"c2"}]`)
+	if rec.Code != 200 {
+		t.Fatalf("status = %d body=%s", rec.Code, rec.Body.String())
+	}
+	if err := mock.ExpectationsWereMet(); err != nil {
+		t.Fatalf("expectations: %v", err)
+	}
+	if !strings.Contains(rec.Body.String(), `"caseId":"c2"`) {
+		t.Fatalf("response does not echo the binding: %s", rec.Body.String())
+	}
+}
+
+func TestReplaceBindingsRejectsUnknownCase(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	db, mock := newMockDB(t)
+	state := newTestState(db)
+
+	mock.ExpectQuery("SELECT count\\(\\*\\) FROM `scenarios` WHERE id = \\?").WillReturnRows(countRows(1))
+	mock.ExpectQuery("SELECT count\\(\\*\\) FROM `routes` WHERE id = \\?").WillReturnRows(countRows(1))
+	mock.ExpectQuery("SELECT count\\(\\*\\) FROM `cases` WHERE id = \\?").WillReturnRows(countRows(0))
+
+	rec := runHandler(t, replaceBindings(state), "PUT", "/scenarios/:id/bindings", "/scenarios/sc1/bindings", `[{"routeId":"r1","caseId":"c-missing"}]`)
+	if rec.Code != 400 {
+		t.Fatalf("status = %d body=%s", rec.Code, rec.Body.String())
+	}
+	if err := mock.ExpectationsWereMet(); err != nil {
+		t.Fatalf("expectations: %v", err)
+	}
+}
+
 func TestActivateScenarioReloadsTable(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	db, mock := newMockDB(t)

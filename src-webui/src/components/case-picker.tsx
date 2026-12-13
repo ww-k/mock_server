@@ -52,7 +52,7 @@ export function CasePicker({
 				</ComboboxTrigger>
 			</div>
 			<ComboboxContent>
-				<ComboboxEmpty>该接口暂无匹配用例</ComboboxEmpty>
+				<ComboboxEmpty>没有匹配的用例</ComboboxEmpty>
 				<ComboboxList>
 					{shownGroups?.map((group) => (
 						<ComboboxGroup key={group.label}>

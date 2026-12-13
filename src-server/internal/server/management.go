@@ -588,9 +588,11 @@ func replaceBindings(state *store) gin.HandlerFunc {
 				fail(c, errors.New("route not found"))
 				return
 			}
-			state.db.Model(&RouteCase{}).Where("route_id = ? AND case_id = ?", items[index].RouteID, items[index].CaseID).Count(&count)
+			// Bindings only shorten picking a case, so any existing case may be
+			// paired with the route.
+			state.db.Model(&Case{}).Where("id = ?", items[index].CaseID).Count(&count)
 			if count == 0 {
-				fail(c, errors.New("case is not bound to route"))
+				fail(c, errors.New("case not found"))
 				return
 			}
 		}
