@@ -33,7 +33,7 @@ export function RouteSetCaseDialog({
 	return (
 		<Dialog open onOpenChange={(open) => !open && onClose()}>
 			<DialogBackdrop />
-			<DialogContent className="edit-dialog">
+			<DialogContent className="edit-dialog" initialFocus=".dialog-save">
 				<DialogTitle>设置接口用例</DialogTitle>
 				<BindingForm route={route} cases={cases} onSave={onSave} />
 				<DialogClose className="dialog-close" aria-label="关闭">
@@ -75,16 +75,24 @@ function BindingForm({
 			if (!checked && activeCaseId === caseId) setActiveCaseId(null);
 			return next;
 		});
-	const save = () =>
-		submit(() =>
+	const save = () => {
+		if (pending) return;
+		return submit(() =>
 			onSave(
 				route.id,
 				boundIds,
 				activeCaseId && boundIds.includes(activeCaseId) ? activeCaseId : null,
 			),
 		);
+	};
 	return (
-		<div className="dialog-form">
+		<form
+			className="dialog-form"
+			onSubmit={(event) => {
+				event.preventDefault();
+				void save();
+			}}
+		>
 			<div className="form-field">
 				<span>绑定用例</span>
 				{cases.length === 0 ? (
@@ -132,10 +140,15 @@ function BindingForm({
 					</p>
 				)}
 				<DialogClose>取消</DialogClose>
-				<Button className="primary-button" disabled={pending} onClick={save}>
+				<Button
+					className="primary-button dialog-save"
+					type="submit"
+					disabled={pending}
+					focusableWhenDisabled
+				>
 					保存设置
 				</Button>
 			</div>
-		</div>
+		</form>
 	);
 }

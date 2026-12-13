@@ -8,7 +8,7 @@ import {
 } from "@ui-sdk/react/dialog";
 import { Input } from "@ui-sdk/react/input";
 import { Textarea } from "@ui-sdk/react/textarea";
-import { useState } from "react";
+import { type FormEvent, useState } from "react";
 
 import { useActionState } from "../use-action-state";
 import { RoutePicker } from "./route-picker";
@@ -44,7 +44,7 @@ export function CaseEditDialog({
 	return (
 		<Dialog open onOpenChange={(open) => !open && onClose()}>
 			<DialogBackdrop />
-			<DialogContent className="edit-dialog">
+			<DialogContent className="edit-dialog" initialFocus=".dialog-save">
 				<DialogTitle>
 					{draft.id === "new" ? "新增 Mock 用例" : "编辑 Mock 用例"}
 				</DialogTitle>
@@ -89,7 +89,9 @@ function CaseForm({
 	const [value, setValue] = useState(draft);
 	const [headerError, setHeaderError] = useState<string | null>(null);
 	const { pending, error, submit } = useActionState();
-	const save = () => {
+	const save = (event: FormEvent<HTMLFormElement>) => {
+		event.preventDefault();
+		if (pending || !value.name.trim()) return;
 		let responseHeaders: Record<string, string>;
 		if (!value.responseHeaders.trim()) {
 			responseHeaders = {};
@@ -117,7 +119,7 @@ function CaseForm({
 		);
 	};
 	return (
-		<div className="dialog-form">
+		<form className="dialog-form" onSubmit={save}>
 			<div className="form-field">
 				绑定接口
 				<RoutePicker
@@ -157,6 +159,7 @@ function CaseForm({
 						setValue({ ...value, responseHeaders });
 						setHeaderError(null);
 					}}
+					submitShortcut="mod+enter"
 				/>
 			</div>
 			<div className="form-field">
@@ -166,6 +169,7 @@ function CaseForm({
 					className="code-textarea"
 					value={value.responseBody}
 					onValueChange={(responseBody) => setValue({ ...value, responseBody })}
+					submitShortcut="mod+enter"
 				/>
 			</div>
 			<div className="dialog-actions">
@@ -176,14 +180,15 @@ function CaseForm({
 				)}
 				<DialogClose>取消</DialogClose>
 				<Button
-					className="primary-button"
+					className="primary-button dialog-save"
+					type="submit"
 					disabled={pending || !value.name.trim()}
-					onClick={save}
+					focusableWhenDisabled
 				>
 					保存配置
 				</Button>
 			</div>
-		</div>
+		</form>
 	);
 }
 

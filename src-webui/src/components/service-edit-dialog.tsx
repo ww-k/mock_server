@@ -43,8 +43,9 @@ export function ServiceEditDialog({
 		name.trim() !== "" &&
 		code.trim() !== "" &&
 		baseUrl.trim() !== "";
-	const save = () =>
-		submit(async () => {
+	const save = () => {
+		if (!canSave) return;
+		return submit(async () => {
 			await onSave({
 				name: name.trim(),
 				code: code.trim(),
@@ -52,6 +53,7 @@ export function ServiceEditDialog({
 			});
 			controller.close();
 		});
+	};
 	return (
 		<Dialog
 			controller={controller}
@@ -67,9 +69,15 @@ export function ServiceEditDialog({
 				</DialogTrigger>
 			)}
 			<DialogBackdrop />
-			<DialogContent className="edit-dialog">
+			<DialogContent className="edit-dialog" initialFocus=".dialog-save">
 				<DialogTitle>{service ? "编辑代理服务" : "新增代理服务"}</DialogTitle>
-				<div className="dialog-form">
+				<form
+					className="dialog-form"
+					onSubmit={(event) => {
+						event.preventDefault();
+						void save();
+					}}
+				>
 					<div className="form-field">
 						服务名称
 						<Input
@@ -97,18 +105,23 @@ export function ServiceEditDialog({
 							placeholder="https://order.example.com"
 						/>
 					</div>
-				</div>
-				<div className="dialog-actions">
-					{error && (
-						<p className="form-error" role="alert">
-							{error}
-						</p>
-					)}
-					<DialogClose>取消</DialogClose>
-					<Button className="primary-button" disabled={!canSave} onClick={save}>
-						保存服务
-					</Button>
-				</div>
+					<div className="dialog-actions">
+						{error && (
+							<p className="form-error" role="alert">
+								{error}
+							</p>
+						)}
+						<DialogClose>取消</DialogClose>
+						<Button
+							className="primary-button dialog-save"
+							type="submit"
+							disabled={!canSave}
+							focusableWhenDisabled
+						>
+							保存服务
+						</Button>
+					</div>
+				</form>
 				<DialogClose className="dialog-close" aria-label="关闭">
 					×
 				</DialogClose>

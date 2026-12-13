@@ -27,7 +27,7 @@ export function ScenarioEditorDialog({
 	return (
 		<Dialog open onOpenChange={(open) => !open && onClose()}>
 			<DialogBackdrop />
-			<DialogContent className="edit-dialog">
+			<DialogContent className="edit-dialog" initialFocus=".dialog-save">
 				<DialogTitle>
 					{scenario.id === "new" ? "新增业务场景" : "编辑业务场景"}
 				</DialogTitle>
@@ -49,8 +49,21 @@ function ScenarioForm({
 }) {
 	const [draft, setDraft] = useState(scenario);
 	const { pending, error, submit } = useActionState();
+	const canSave = !pending && draft.name.trim() !== "";
 	return (
-		<div className="dialog-form">
+		<form
+			className="dialog-form"
+			onSubmit={(event) => {
+				event.preventDefault();
+				if (!canSave) return;
+				void submit(() =>
+					onSave({
+						name: draft.name.trim(),
+						description: draft.description,
+					}),
+				);
+			}}
+		>
 			<div className="form-field">
 				场景名称
 				<Input
@@ -66,6 +79,7 @@ function ScenarioForm({
 					aria-label="场景描述"
 					value={draft.description}
 					onValueChange={(description) => setDraft({ ...draft, description })}
+					submitShortcut="mod+enter"
 				/>
 			</div>
 			<div className="dialog-actions">
@@ -76,20 +90,14 @@ function ScenarioForm({
 				)}
 				<DialogClose>取消</DialogClose>
 				<Button
-					className="primary-button"
-					disabled={pending || !draft.name.trim()}
-					onClick={() =>
-						submit(() =>
-							onSave({
-								name: draft.name.trim(),
-								description: draft.description,
-							}),
-						)
-					}
+					className="primary-button dialog-save"
+					type="submit"
+					disabled={!canSave}
+					focusableWhenDisabled
 				>
 					保存场景
 				</Button>
 			</div>
-		</div>
+		</form>
 	);
 }

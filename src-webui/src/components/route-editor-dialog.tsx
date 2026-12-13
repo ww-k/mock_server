@@ -36,7 +36,7 @@ export function RouteEditorDialog({
 	return (
 		<Dialog open onOpenChange={(open) => !open && onClose()}>
 			<DialogBackdrop />
-			<DialogContent className="edit-dialog">
+			<DialogContent className="edit-dialog" initialFocus=".dialog-save">
 				<DialogTitle>
 					{route.id === "new" ? "新增 Mock 接口" : "编辑 Mock 接口"}
 				</DialogTitle>
@@ -71,8 +71,26 @@ function RouteForm({
 }) {
 	const [draft, setDraft] = useState(route);
 	const { pending, error, submit } = useActionState();
+	const canSave =
+		!pending &&
+		draft.name.trim() !== "" &&
+		draft.path.trim() !== "" &&
+		!!draft.serviceId;
 	return (
-		<div className="dialog-form">
+		<form
+			className="dialog-form"
+			onSubmit={(event) => {
+				event.preventDefault();
+				if (!canSave) return;
+				void submit(() =>
+					onSave({
+						...draft,
+						name: draft.name.trim(),
+						path: draft.path.trim(),
+					}),
+				);
+			}}
+		>
 			<div className="form-field">
 				接口名称
 				<Input
@@ -124,26 +142,14 @@ function RouteForm({
 				)}
 				<DialogClose>取消</DialogClose>
 				<Button
-					className="primary-button"
-					disabled={
-						pending ||
-						!draft.name.trim() ||
-						!draft.path.trim() ||
-						!draft.serviceId
-					}
-					onClick={() =>
-						submit(() =>
-							onSave({
-								...draft,
-								name: draft.name.trim(),
-								path: draft.path.trim(),
-							}),
-						)
-					}
+					className="primary-button dialog-save"
+					type="submit"
+					disabled={!canSave}
+					focusableWhenDisabled
 				>
 					保存接口
 				</Button>
 			</div>
-		</div>
+		</form>
 	);
 }

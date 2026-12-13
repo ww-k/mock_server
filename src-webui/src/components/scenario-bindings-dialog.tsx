@@ -41,7 +41,10 @@ export function ScenarioBindingsDialog({
 	return (
 		<Dialog open onOpenChange={(open) => !open && onClose()}>
 			<DialogBackdrop />
-			<DialogContent className="edit-dialog scenario-bindings-dialog">
+			<DialogContent
+				className="edit-dialog scenario-bindings-dialog"
+				initialFocus=".dialog-save"
+			>
 				<DialogTitle>关联接口用例</DialogTitle>
 				<BindingsForm
 					key={scenario.id}
@@ -99,99 +102,102 @@ function BindingsForm({
 			return;
 		}
 		setFormError(null);
+		if (pending) return;
 		void submit(() => onSave(next));
 	};
 	return (
-		<>
-			<div className="binding-form">
-				<div className="section-heading">
-					<Button
-						className="primary-button"
-						onClick={() =>
-							setRows((items) => [
-								...items,
-								{
-									id: `new-${++bindingRowSequence}`,
-									scenarioId: scenario.id,
-									routeId: "",
-									caseId: "",
-								},
-							])
-						}
-					>
-						＋ 添加接口用例
-					</Button>
-				</div>
-				<div className="table-wrap">
-					<table>
-						<thead>
-							<tr>
-								<th>接口</th>
-								<th>用例</th>
-								<th aria-label="操作" />
-							</tr>
-						</thead>
-						<tbody>
-							{rows.map((row, index) => {
-								const availableCases = cases.filter((item) =>
-									item.routeIds.includes(row.routeId),
-								);
-								return (
-									<tr key={row.id}>
-										<td>
-											<RoutePicker
-												ariaLabel="接口"
-												routes={routes}
-												value={row.routeId ? [row.routeId] : []}
-												onValueChange={(routeIds) =>
-													updateRow(index, {
-														routeId: routeIds[0] ?? "",
-														caseId: "",
-													})
+		<form
+			className="binding-form"
+			onSubmit={(event) => {
+				event.preventDefault();
+				save();
+			}}
+		>
+			<div className="section-heading">
+				<Button
+					className="primary-button"
+					onClick={() =>
+						setRows((items) => [
+							...items,
+							{
+								id: `new-${++bindingRowSequence}`,
+								scenarioId: scenario.id,
+								routeId: "",
+								caseId: "",
+							},
+						])
+					}
+				>
+					＋ 添加接口用例
+				</Button>
+			</div>
+			<div className="table-wrap">
+				<table>
+					<thead>
+						<tr>
+							<th>接口</th>
+							<th>用例</th>
+							<th aria-label="操作" />
+						</tr>
+					</thead>
+					<tbody>
+						{rows.map((row, index) => {
+							const availableCases = cases.filter((item) =>
+								item.routeIds.includes(row.routeId),
+							);
+							return (
+								<tr key={row.id}>
+									<td>
+										<RoutePicker
+											ariaLabel="接口"
+											routes={routes}
+											value={row.routeId ? [row.routeId] : []}
+											onValueChange={(routeIds) =>
+												updateRow(index, {
+													routeId: routeIds[0] ?? "",
+													caseId: "",
+												})
+											}
+										/>
+									</td>
+									<td>
+										<CasePicker
+											ariaLabel="用例"
+											cases={availableCases}
+											value={row.caseId || null}
+											onValueChange={(caseId) =>
+												updateRow(index, { caseId: caseId ?? "" })
+											}
+											disabled={!row.routeId}
+										/>
+									</td>
+									<td>
+										<div className="row-actions">
+											<button
+												type="button"
+												className="danger"
+												onClick={() =>
+													setRows((items) =>
+														items.filter((_, itemIndex) => itemIndex !== index),
+													)
 												}
-											/>
-										</td>
-										<td>
-											<CasePicker
-												ariaLabel="用例"
-												cases={availableCases}
-												value={row.caseId || null}
-												onValueChange={(caseId) =>
-													updateRow(index, { caseId: caseId ?? "" })
-												}
-												disabled={!row.routeId}
-											/>
-										</td>
-										<td>
-											<div className="row-actions">
-												<button
-													type="button"
-													className="danger"
-													onClick={() =>
-														setRows((items) =>
-															items.filter(
-																(_, itemIndex) => itemIndex !== index,
-															),
-														)
-													}
-												>
-													删除
-												</button>
-											</div>
-										</td>
-									</tr>
-								);
-							})}
-							{rows.length === 0 && (
-								<tr>
-									<td colSpan={3} className="no-results">
-										暂无关联接口用例
+											>
+												删除
+											</button>
+										</div>
 									</td>
 								</tr>
-							)}
-						</tbody>
-					</table>
-				</div>
+							);
+						})}
+						{rows.length === 0 && (
+							<tr>
+								<td colSpan={3} className="no-results">
+									暂无关联接口用例
+								</td>
+							</tr>
+						)}
+					</tbody>
+				</table>
 			</div>
 			<div className="dialog-actions">
 				{(error || formError) && (
@@ -200,10 +206,15 @@ function BindingsForm({
 					</p>
 				)}
 				<DialogClose>取消</DialogClose>
-				<Button className="primary-button" disabled={pending} onClick={save}>
+				<Button
+					className="primary-button dialog-save"
+					type="submit"
+					disabled={pending}
+					focusableWhenDisabled
+				>
 					保存关联
 				</Button>
 			</div>
-		</>
+		</form>
 	);
 }
