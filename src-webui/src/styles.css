@@ -267,6 +267,11 @@ code {
 	border-radius: 4px;
 	padding: 0 10px;
 }
+.dialog-form [data-slot="combobox-group-label"] {
+	padding: 6px 8px 4px;
+	color: var(--ui-muted-foreground);
+	font-size: calc(var(--ui-font-size) - 2px);
+}
 .dialog-form select {
 	min-height: 36px;
 	padding: 7px 10px;
@@ -321,41 +326,6 @@ code {
 .muted {
 	color: var(--ui-muted-foreground);
 	font-size: 12px;
-}
-.case-options {
-	margin: 0;
-	padding: 0;
-	list-style: none;
-	border: 1px solid var(--ui-input);
-}
-.case-options li {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 12px;
-	padding: 8px 10px;
-	border-bottom: 1px solid var(--ui-border);
-	font-size: 12px;
-}
-.case-options li:last-child {
-	border-bottom: 0;
-}
-.case-option,
-.case-option-active {
-	display: inline-flex;
-	align-items: center;
-	gap: 8px;
-	cursor: pointer;
-}
-.case-option-name {
-	font-weight: 650;
-}
-.case-option-active {
-	color: var(--ui-muted-foreground);
-	white-space: nowrap;
-}
-.case-options input {
-	margin: 0;
 }
 .dialog-form .code-textarea {
 	min-height: 132px;

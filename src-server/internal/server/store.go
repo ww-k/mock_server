@@ -43,8 +43,9 @@ type Scenario struct {
 	Description string `json:"description"`
 }
 
-// RouteCase is the many-to-many binding between a route and the cases it
-// may serve. routes.active_case_id must always point at a bound case.
+// RouteCase is the many-to-many binding between a route and the cases
+// picked for it most often. Binding is a shortcut for choosing a case, so
+// routes.active_case_id may point at a case whether or not it is bound.
 type RouteCase struct {
 	RouteID string `json:"routeId" gorm:"primaryKey;autoIncrement:false"`
 	CaseID  string `json:"caseId" gorm:"primaryKey;autoIncrement:false"`

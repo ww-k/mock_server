@@ -9,6 +9,7 @@ import {
 import { useState } from "react";
 
 import { useActionState } from "../use-action-state";
+import { CasePicker } from "./case-picker";
 
 import type { IBoundCase, IEntityRoute } from "../types";
 
@@ -22,20 +23,23 @@ export function RouteSetCaseDialog({
 	/** Every case, with the route ids each one is bound to. */
 	cases: IBoundCase[];
 	onClose: () => void;
-	/** Stores the binding and the active case; rejects to keep the dialog open. */
-	onSave: (
-		routeId: string,
-		boundCaseIds: string[],
-		activeCaseId: string | null,
-	) => Promise<void>;
+	/** Stores the active case; rejects to keep the dialog open. */
+	onSave: (routeId: string, activeCaseId: string | null) => Promise<void>;
 }) {
 	if (!route) return null;
+	// Any case can be active; the bound ones are just listed first.
+	const boundCases = cases.filter((item) => item.routeIds.includes(route.id));
 	return (
 		<Dialog open onOpenChange={(open) => !open && onClose()}>
 			<DialogBackdrop />
 			<DialogContent className="edit-dialog" initialFocus=".dialog-save">
 				<DialogTitle>设置接口用例</DialogTitle>
-				<BindingForm route={route} cases={cases} onSave={onSave} />
+				<ActiveCaseForm
+					route={route}
+					cases={cases}
+					groups={[{ label: "已绑定", cases: boundCases }]}
+					onSave={onSave}
+				/>
 				<DialogClose className="dialog-close" aria-label="关闭">
 					×
 				</DialogClose>
@@ -44,93 +48,44 @@ export function RouteSetCaseDialog({
 	);
 }
 
-function BindingForm({
+function ActiveCaseForm({
 	route,
 	cases,
+	groups,
 	onSave,
 }: {
 	route: IEntityRoute;
+	/** Every case. */
 	cases: IBoundCase[];
-	onSave: (
-		routeId: string,
-		boundCaseIds: string[],
-		activeCaseId: string | null,
-	) => Promise<void>;
+	/** The bound cases, shown before the others as a shortcut. */
+	groups: { label: string; cases: IBoundCase[] }[];
+	onSave: (routeId: string, activeCaseId: string | null) => Promise<void>;
 }) {
-	const [boundIds, setBoundIds] = useState<string[]>(() =>
-		cases
-			.filter((item) => item.routeIds.includes(route.id))
-			.map((item) => item.id),
-	);
 	const [activeCaseId, setActiveCaseId] = useState<string | null>(
 		route.activeCaseId ?? null,
 	);
 	const { pending, error, submit } = useActionState();
-	const toggle = (caseId: string, checked: boolean) =>
-		setBoundIds((ids) => {
-			const next = checked
-				? [...ids, caseId]
-				: ids.filter((id) => id !== caseId);
-			// The active case has to stay bound, so unbinding it clears it.
-			if (!checked && activeCaseId === caseId) setActiveCaseId(null);
-			return next;
-		});
-	const save = () => {
-		if (pending) return;
-		return submit(() =>
-			onSave(
-				route.id,
-				boundIds,
-				activeCaseId && boundIds.includes(activeCaseId) ? activeCaseId : null,
-			),
-		);
-	};
 	return (
 		<form
 			className="dialog-form"
 			onSubmit={(event) => {
 				event.preventDefault();
-				void save();
+				if (pending) return;
+				void submit(() => onSave(route.id, activeCaseId));
 			}}
 		>
 			<div className="form-field">
-				<span>绑定用例</span>
+				启用用例
 				{cases.length === 0 ? (
 					<span className="muted">暂无用例，请先在「Mock 用例」中创建</span>
 				) : (
-					<ul className="case-options">
-						{cases.map((item) => {
-							const inputId = `route-case-${item.id}`;
-							const bound = boundIds.includes(item.id);
-							return (
-								<li key={item.id}>
-									<label htmlFor={inputId} className="case-option">
-										<input
-											id={inputId}
-											type="checkbox"
-											checked={bound}
-											onChange={(event) =>
-												toggle(item.id, event.target.checked)
-											}
-										/>
-										<span className="case-option-name">{item.name}</span>
-										<code className="method">{item.responseStatus}</code>
-									</label>
-									{bound && (
-										<label className="case-option-active">
-											<input
-												type="radio"
-												name="active-case"
-												checked={activeCaseId === item.id}
-												onChange={() => setActiveCaseId(item.id)}
-											/>
-											启用
-										</label>
-									)}
-								</li>
-							);
-						})}
-					</ul>
+					<CasePicker
+						ariaLabel="启用用例"
+						cases={cases}
+						groups={groups}
+						value={activeCaseId}
+						onValueChange={setActiveCaseId}
+					/>
 				)}
 			</div>
 			<div className="dialog-actions">

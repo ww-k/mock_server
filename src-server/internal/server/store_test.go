@@ -217,7 +217,7 @@ func TestUpdateRouteRefreshesActiveCase(t *testing.T) {
 
 	mock.ExpectQuery("SELECT count\\(\\*\\) FROM `services` WHERE id = \\?").WillReturnRows(countRows(1))
 	mock.ExpectQuery("SELECT count\\(\\*\\) FROM `routes` WHERE service_id = \\? AND method = \\? AND path = \\? AND id <> \\?").WillReturnRows(countRows(0))
-	mock.ExpectQuery("SELECT count\\(\\*\\) FROM `route_cases` WHERE route_id = \\? AND case_id = \\?").WillReturnRows(countRows(1))
+	mock.ExpectQuery("SELECT count\\(\\*\\) FROM `cases` WHERE id = \\?").WillReturnRows(countRows(1))
 	mock.ExpectBegin()
 	mock.ExpectExec("UPDATE `routes` SET `active_case_id`=\\?,`enabled`=\\?,`method`=\\?,`name`=\\?,`path`=\\?,`service_id`=\\? WHERE id = \\?").WillReturnResult(sqlmock.NewResult(0, 1))
 	mock.ExpectCommit()
@@ -283,16 +283,17 @@ func TestUpdateCaseRefreshesOwningRoute(t *testing.T) {
 	}
 }
 
-func TestUpdateRouteRejectsUnboundActiveCase(t *testing.T) {
+func TestUpdateRouteRejectsUnknownActiveCase(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	db, mock := newMockDB(t)
 	state := newTestState(db)
 
+	// Bindings are no lookup table for the active case; only the case must exist.
 	mock.ExpectQuery("SELECT count\\(\\*\\) FROM `services` WHERE id = \\?").WillReturnRows(countRows(1))
 	mock.ExpectQuery("SELECT count\\(\\*\\) FROM `routes` WHERE service_id = \\? AND method = \\? AND path = \\? AND id <> \\?").WillReturnRows(countRows(0))
-	mock.ExpectQuery("SELECT count\\(\\*\\) FROM `route_cases` WHERE route_id = \\? AND case_id = \\?").WillReturnRows(countRows(0))
+	mock.ExpectQuery("SELECT count\\(\\*\\) FROM `cases` WHERE id = \\?").WillReturnRows(countRows(0))
 
-	rec := runHandler(t, updateRoute(state), "PUT", "/routes/:id", "/routes/r1", `{"serviceId":"s1","name":"list","method":"GET","path":"/api/list","enabled":true,"activeCaseId":"c-unbound"}`)
+	rec := runHandler(t, updateRoute(state), "PUT", "/routes/:id", "/routes/r1", `{"serviceId":"s1","name":"list","method":"GET","path":"/api/list","enabled":true,"activeCaseId":"c-missing"}`)
 	if rec.Code != 400 {
 		t.Fatalf("status = %d body=%s", rec.Code, rec.Body.String())
 	}
@@ -301,26 +302,18 @@ func TestUpdateRouteRejectsUnboundActiveCase(t *testing.T) {
 	}
 }
 
-func TestReplaceRouteCasesClearsActiveCaseWhenUnbound(t *testing.T) {
+func TestReplaceRouteCasesKeepsActiveCase(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	db, mock := newMockDB(t)
 	state := newTestState(db)
 
-	mock.ExpectQuery("SELECT \\* FROM `routes` WHERE id = \\? ORDER BY `routes`\\.`id` LIMIT \\?").WillReturnRows(
-		routeRows("r1", "s1", "list", "GET", "/api/list", true, "c1"),
-	)
+	// c1 is active on r1 but is left out of the new bindings; the route keeps serving it.
+	mock.ExpectQuery("SELECT count\\(\\*\\) FROM `routes` WHERE id = \\?").WillReturnRows(countRows(1))
 	mock.ExpectQuery("SELECT `id` FROM `cases` WHERE id IN \\(\\?\\)").WillReturnRows(idRows("c2"))
 	mock.ExpectBegin()
 	mock.ExpectExec("DELETE FROM `route_cases` WHERE route_id = \\?").WillReturnResult(sqlmock.NewResult(0, 1))
 	mock.ExpectExec("INSERT INTO `route_cases` \\(`route_id`,`case_id`\\) VALUES \\(\\?,\\?\\)").WillReturnResult(sqlmock.NewResult(0, 1))
-	mock.ExpectExec("UPDATE `routes` SET `active_case_id`=\\? WHERE id = \\?").WillReturnResult(sqlmock.NewResult(0, 1))
 	mock.ExpectCommit()
-	mock.ExpectQuery("SELECT \\* FROM `routes` WHERE id IN \\(\\?\\)").WillReturnRows(
-		routeRows("r1", "s1", "list", "GET", "/api/list", true, ""),
-	)
-	mock.ExpectQuery("SELECT \\* FROM `services` WHERE id IN \\(\\?\\)").WillReturnRows(
-		serviceRows("s1", "User", "user", "https://user.example.com"),
-	)
 	mock.ExpectQuery("SELECT \\* FROM `cases` WHERE id IN \\(\\?\\)").WillReturnRows(
 		caseRows("c2", "error", 500, `{}`, "boom"),
 	)
@@ -332,11 +325,27 @@ func TestReplaceRouteCasesClearsActiveCaseWhenUnbound(t *testing.T) {
 	if err := mock.ExpectationsWereMet(); err != nil {
 		t.Fatalf("expectations: %v", err)
 	}
-	if record := state.routes.Load().find(routeKey{"GET", "user", "/api/list"}, ""); record != nil {
-		t.Fatalf("route still served after its active case was unbound: %+v", record)
+	if record := state.routes.Load().find(routeKey{"GET", "user", "/api/list"}, ""); record == nil || record.mock.body != "old" {
+		t.Fatalf("unbinding the active case changed the route: %+v", record)
 	}
 	if !strings.Contains(rec.Body.String(), `"name":"error"`) {
 		t.Fatalf("response does not list the bound case: %s", rec.Body.String())
+	}
+}
+
+func TestReplaceRouteCasesRejectsUnknownRoute(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	db, mock := newMockDB(t)
+	state := newTestState(db)
+
+	mock.ExpectQuery("SELECT count\\(\\*\\) FROM `routes` WHERE id = \\?").WillReturnRows(countRows(0))
+
+	rec := runHandler(t, replaceRouteCases(state), "PUT", "/routes/:id/cases", "/routes/r-missing/cases", `["c2"]`)
+	if rec.Code != 404 {
+		t.Fatalf("status = %d body=%s", rec.Code, rec.Body.String())
+	}
+	if err := mock.ExpectationsWereMet(); err != nil {
+		t.Fatalf("expectations: %v", err)
 	}
 }
 

@@ -83,22 +83,17 @@ export function RouteManagement({
 			toast.error("删除接口失败", { description: errorMessage(error) });
 		}
 	};
-	// The API splits this into binding the cases and picking the active one,
-	// and the active case must already be bound when the route is updated.
-	const applyCases = async (
-		routeId: string,
-		boundCaseIds: string[],
-		activeCaseId: string | null,
-	) => {
+	// Bindings are managed from the case side, so this only picks which of
+	// the bound cases is active.
+	const applyCases = async (routeId: string, activeCaseId: string | null) => {
 		const route = routes.find((item) => item.id === routeId);
-		await run(async () => {
-			await api.replaceRouteCases(routeId, boundCaseIds);
-			if (route)
-				await api.updateRoute(routeId, {
-					...route,
-					activeCaseId: activeCaseId ?? undefined,
-				});
-		});
+		if (!route) return;
+		await run(() =>
+			api.updateRoute(routeId, {
+				...route,
+				activeCaseId: activeCaseId ?? undefined,
+			}),
+		);
 		toast.success("接口用例已更新");
 		setSettingRoute(null);
 	};

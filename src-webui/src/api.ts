@@ -68,9 +68,6 @@ const apiMessageCatalog: Record<string, string> = {
 	"method is required": "请求方法为必填项",
 	"service not found": "所属服务不存在",
 	"route already exists": "同一服务下已存在相同方法和路径的接口",
-	"activeCaseId must be bound to the route first": "请先将用例绑定到该接口",
-	"activeCaseId is not bound to the route":
-		"启用用例必须是已绑定到该接口的用例",
 	"name is required": "名称为必填项",
 	"responseStatus must be between 100 and 599":
 		"响应状态码需在 100 到 599 之间",

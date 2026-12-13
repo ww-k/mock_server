@@ -287,13 +287,14 @@ func listRouteCases(state *store) gin.HandlerFunc {
 	}
 }
 
-// replaceRouteCases replaces the whole set of cases bound to a route. The
-// active case must be part of the new set, so it is cleared when it is not.
+// replaceRouteCases replaces the whole set of cases bound to a route. It
+// never changes the active case, which may be any case, bound or not.
 func replaceRouteCases(state *store) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		id := c.Param("id")
-		var route Route
-		if err := state.db.First(&route, "id = ?", id).Error; err != nil {
+		var count int64
+		state.db.Model(&Route{}).Where("id = ?", id).Count(&count)
+		if count == 0 {
 			missing(c)
 			return
 		}
@@ -317,30 +318,17 @@ func replaceRouteCases(state *store) gin.HandlerFunc {
 		for _, caseID := range caseIDs {
 			bindings = append(bindings, RouteCase{RouteID: id, CaseID: caseID})
 		}
-		clearActive := route.ActiveCaseID != "" && !containsString(caseIDs, route.ActiveCaseID)
-		err := state.db.Transaction(func(tx *gorm.DB) error {
+		if err := state.db.Transaction(func(tx *gorm.DB) error {
 			if err := tx.Where("route_id = ?", id).Delete(&RouteCase{}).Error; err != nil {
 				return err
 			}
-			if len(bindings) > 0 {
-				if err := tx.Create(&bindings).Error; err != nil {
-					return err
-				}
+			if len(bindings) == 0 {
+				return nil
 			}
-			if clearActive {
-				return tx.Model(&Route{}).Where("id = ?", id).Update("active_case_id", "").Error
-			}
-			return nil
-		})
-		if err != nil {
+			return tx.Create(&bindings).Error
+		}); err != nil {
 			fail(c, err)
 			return
-		}
-		if clearActive {
-			if err := state.refreshRoute(id); err != nil {
-				fail(c, err)
-				return
-			}
 		}
 		var items []Case
 		if len(caseIDs) > 0 {
@@ -352,15 +340,6 @@ func replaceRouteCases(state *store) gin.HandlerFunc {
 		hydrateCases(items)
 		c.JSON(200, items)
 	}
-}
-
-func containsString(values []string, target string) bool {
-	for _, value := range values {
-		if value == target {
-			return true
-		}
-	}
-	return false
 }
 
 func listCases(state *store) gin.HandlerFunc {
@@ -706,15 +685,11 @@ func validateRoute(item Route, id string, state *store) error {
 	if count > 0 {
 		return errors.New("route already exists")
 	}
+	// Bindings only shorten picking a case, so any existing case may be active.
 	if item.ActiveCaseID != "" {
-		// A new route has no bindings yet, so the active case can only be
-		// checked against bindings on update.
-		if id == "" {
-			return errors.New("activeCaseId must be bound to the route first")
-		}
-		state.db.Model(&RouteCase{}).Where("route_id = ? AND case_id = ?", id, item.ActiveCaseID).Count(&count)
+		state.db.Model(&Case{}).Where("id = ?", item.ActiveCaseID).Count(&count)
 		if count == 0 {
-			return errors.New("activeCaseId is not bound to the route")
+			return errors.New("case not found")
 		}
 	}
 	return nil

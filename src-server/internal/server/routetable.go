@@ -388,7 +388,7 @@ func (state *store) loadCases(ids []string) (map[string]*Case, error) {
 
 // buildRouteRecord returns the table record for an enabled route with an
 // existing active case, or nil when the route should not be served as a
-// mock. The active case is validated against route_cases on write, so the
+// mock. The active case is checked against the cases table on write, so the
 // hot path only needs to look the case up.
 func buildRouteRecord(route *Route, services map[string]*Service, cases map[string]*Case) *routeRecord {
 	if !route.Enabled || route.ActiveCaseID == "" {
