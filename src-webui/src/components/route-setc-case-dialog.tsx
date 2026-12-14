@@ -75,7 +75,6 @@ function ActiveCaseForm({
 			}}
 		>
 			<div className="form-field">
-				启用用例
 				{cases.length === 0 ? (
 					<span className="muted">暂无用例，请先在「Mock 用例」中创建</span>
 				) : (

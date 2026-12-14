@@ -16,6 +16,16 @@ body {
 	min-width: 320px;
 	min-height: 100vh;
 }
+:is(
+		:not([data-slot="field"]):has(
+			> [data-slot="combobox-input"] + [data-slot="combobox-trigger"]
+		),
+		:not([data-slot="field"]):has(> ui-combobox-input + ui-combobox-trigger)
+	)
+	> [data-slot="combobox-trigger"] {
+	border: 0;
+	height: calc(var(--ui-spacing) * 8 - 2px);
+}
 .app-shell {
 	min-height: 100vh;
 	display: flex;
@@ -263,7 +273,6 @@ code {
 }
 .dialog-form [data-slot="input"] {
 	width: 100%;
-	min-height: 36px;
 	border-radius: 4px;
 	padding: 0 10px;
 }
@@ -278,17 +287,14 @@ code {
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 4px;
-	min-height: 36px;
-	padding: 1px 6px;
+	padding: 0 0 0 6px;
 	border: 1px solid var(--ui-input);
-	border-radius: 4px;
 	background: var(--ui-background);
 }
 .route-picker [data-slot="combobox-input"] {
 	flex: 1 1 120px;
 	width: auto;
 	min-width: 0;
-	min-height: 26px;
 	height: 26px;
 	padding: 0 0 0 4px;
 	border: 0;
@@ -309,7 +315,6 @@ code {
 	align-items: center;
 	gap: 2px;
 	max-width: 100%;
-	height: 24px;
 	padding: 0 2px 0 8px;
 	border: 1px solid var(--ui-border);
 	border-radius: 4px;
@@ -340,7 +345,6 @@ code {
 	color: var(--ui-foreground);
 }
 .dialog-form select {
-	min-height: 36px;
 	padding: 7px 10px;
 	border: 1px solid var(--ui-input);
 	border-radius: var(--ui-radius);
@@ -559,7 +563,6 @@ th {
 .binding-table-wrap [data-slot="select-trigger"] {
 	width: 100%;
 	min-width: 150px;
-	min-height: 36px;
 	border: 1px solid var(--ui-input);
 	border-radius: var(--ui-radius);
 	background: var(--ui-background);

@@ -20,22 +20,27 @@ export function CasePicker({
 	value,
 	onValueChange,
 	ariaLabel,
+	ungroupedLabel = "未绑定",
 	disabled = false,
 }: {
 	cases: IBoundCase[];
 	/**
 	 * Named subsets listed before the rest of `cases`. A case may be in more
-	 * than one group and is still available when it is in none.
+	 * than one group and is still available when it is in none; the rest are
+	 * listed under `ungroupedLabel`.
 	 */
 	groups?: { label: string; cases: IBoundCase[] }[];
+	/** Label for the cases that are in no group. */
+	ungroupedLabel?: string;
 	ariaLabel: string;
 	value: string | null;
 	onValueChange: (value: string | null) => void;
 	disabled?: boolean;
 }) {
 	// An empty group would still render its label, so leave it out entirely.
-	const shownGroups = groups?.filter((group) => group.cases.length > 0);
-	const quick = new Set(groups?.flatMap((group) => group.cases));
+	const shownGroups = (groups ?? []).filter((group) => group.cases.length > 0);
+	const quick = new Set(shownGroups.flatMap((group) => group.cases));
+	const rest = cases.filter((mockCase) => !quick.has(mockCase));
 	return (
 		<Combobox
 			value={value}
@@ -54,7 +59,7 @@ export function CasePicker({
 			<ComboboxContent>
 				<ComboboxEmpty>没有匹配的用例</ComboboxEmpty>
 				<ComboboxList>
-					{shownGroups?.map((group) => (
+					{shownGroups.map((group) => (
 						<ComboboxGroup key={group.label}>
 							<ComboboxGroupLabel>{group.label}</ComboboxGroupLabel>
 							{group.cases.map((mockCase) => (
@@ -62,11 +67,18 @@ export function CasePicker({
 							))}
 						</ComboboxGroup>
 					))}
-					{cases
-						.filter((mockCase) => !quick.has(mockCase))
-						.map((mockCase) => (
+					{shownGroups.length > 0 && rest.length > 0 ? (
+						<ComboboxGroup>
+							<ComboboxGroupLabel>{ungroupedLabel}</ComboboxGroupLabel>
+							{rest.map((mockCase) => (
+								<CaseOption key={mockCase.id} mockCase={mockCase} />
+							))}
+						</ComboboxGroup>
+					) : (
+						rest.map((mockCase) => (
 							<CaseOption key={mockCase.id} mockCase={mockCase} />
-						))}
+						))
+					)}
 				</ComboboxList>
 			</ComboboxContent>
 		</Combobox>
